@@ -742,16 +742,22 @@
   // ── ABA 4: ATA & PDF SHA-256 ───────────────────────────────────────────────
   function renderAtaTab() {
     const asm = getSelectedAsm();
-    if (!asm) return;
+    const box = $('boxStatusPdf');
+    if (!asm) {
+      box.innerHTML = `<div class="alert warn"><i class="bi bi-exclamation-triangle-fill" style="font-size:18px"></i><div style="flex:1"><strong>Nenhuma assembleia criada ainda.</strong> Para gerar o rascunho da Ata e o PDF com SHA-256, crie primeiro uma assembleia na aba <strong>Assembleia &amp; Pautas</strong> (ou clique no botão ao lado).</div><button type="button" class="btn pri sm" id="btnCriarAsmDaAta"><i class="bi bi-plus-lg"></i> Nova Assembleia</button></div>`;
+      if ($('btnCriarAsmDaAta')) $('btnCriarAsmDaAta').onclick = () => openAssembleiaModal(null);
+      $('txtAtaEditor').value = '';
+      $('boxPreviewAta').innerHTML = '<div style="text-align:center;color:#64748B;padding:24px">Crie uma assembleia primeiro para visualizar o documento oficial da Ata.</div>';
+      return;
+    }
     if (!$('txtAtaEditor').value || $('txtAtaEditor').dataset.asmId !== asm.id) {
       $('txtAtaEditor').value = asm.ata_texto_final || '';
       $('txtAtaEditor').dataset.asmId = asm.id;
     }
-    const box = $('boxStatusPdf');
     if (asm.hash_conteudo_sha256) {
-      box.innerHTML = `<div class="alert ok"><i class="bi bi-shield-check" style="font-size:18px"></i><div style="word-break:break-all"><strong>Hash SHA-256 Registrado:</strong> <code>${ATA.escH(asm.hash_conteudo_sha256)}</code>${asm.pdf_url ? `<br><a href="${ATA.escH(asm.pdf_url)}" target="_blank" rel="noopener" style="font-weight:700">Abrir PDF Oficial no Google Drive</a>` : ' (Simulador Local: use o botão Imprimir / Salvar PDF abaixo)'}</div></div>`;
+      box.innerHTML = `<div class="alert ok"><i class="bi bi-shield-check" style="font-size:18px"></i><div style="word-break:break-all"><strong>Ata nº ${asm.numero_ata} (${ATA.escH(asm.titulo)}) · Hash SHA-256:</strong> <code>${ATA.escH(asm.hash_conteudo_sha256)}</code>${asm.pdf_url ? `<br><a href="${ATA.escH(asm.pdf_url)}" target="_blank" rel="noopener" style="font-weight:700">Abrir PDF Oficial no Google Drive</a>` : ' (Simulador Local: use o botão Imprimir / Salvar PDF abaixo)'}</div></div>`;
     } else {
-      box.innerHTML = '<div class="alert info"><i class="bi bi-info-circle"></i><div>Gere o rascunho no padrão IBJP, revise como desejar e clique em <strong>Emitir PDF com SHA-256</strong>.</div></div>';
+      box.innerHTML = `<div class="alert info"><i class="bi bi-info-circle"></i><div>Editando <strong>Ata nº ${asm.numero_ata} — ${ATA.escH(asm.titulo)}</strong>. Clique em <strong>Gerar Rascunho Padrão IBJP</strong>, revise como desejar e clique em <strong>Emitir PDF com SHA-256</strong>.</div></div>`;
     }
     renderAtaPreview();
   }
@@ -1286,7 +1292,7 @@
 
     $('btnGerarRascunho').onclick = async () => {
       const asm = getSelectedAsm();
-      if (!asm) return;
+      if (!asm) return ATA.toast('Crie primeiro uma assembleia (+ Nova Assembleia) para gerar o rascunho da Ata!', 'warn', 5000);
       try {
         const res = await ATA.apiPost('gerar_rascunho_ata', { assembleia_id: asm.id });
         $('txtAtaEditor').value = res.texto;
@@ -1308,7 +1314,7 @@
 
     $('btnSalvarTextoAta').onclick = async () => {
       const asm = getSelectedAsm();
-      if (!asm) return;
+      if (!asm) return ATA.toast('Crie primeiro uma assembleia para salvar o texto da Ata.', 'warn', 5000);
       try {
         await ATA.apiPost('save_assembleia', { id: asm.id, ata_texto_final: $('txtAtaEditor').value });
         ATA.toast('Texto da Ata salvo!', 'ok');
@@ -1318,7 +1324,7 @@
 
     $('btnEmitirPdf').onclick = async () => {
       const asm = getSelectedAsm();
-      if (!asm) return;
+      if (!asm) return ATA.toast('Crie primeiro uma assembleia para emitir o PDF com Hash SHA-256.', 'warn', 5000);
       try {
         const res = await ATA.apiPost('gerar_pdf_ata', { assembleia_id: asm.id, ata_texto_final: $('txtAtaEditor').value });
         ATA.toast(`PDF + Hash SHA-256 gerado (${res.hash_conteudo_sha256.slice(0, 12)}...)!`, 'ok', 6000);
