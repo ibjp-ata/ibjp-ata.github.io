@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="claro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secretaria &amp; Mesário — Assembleias IBJP</title>
+  <meta name="theme-color" content="#8B1E1A">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="../shared/styles.css?v=1.0.0">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ata-ibjp-admin-tema');
+        if (t) document.documentElement.setAttribute('data-tema', t);
+        if (localStorage.getItem('ata-ibjp-sb') === 'colapsada' || window.innerWidth < 960) {
+          document.documentElement.classList.add('sb-colapsada');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    /* ── TELA DE LOGIN (HERDADA DO CALENDARIO-IBJP) ── */
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background:
+        radial-gradient(900px 420px at 85% 10%, color-mix(in srgb, var(--brand-accent) 42%, transparent), transparent 60%),
+        linear-gradient(145deg, var(--brand-dark) 0%, var(--brand) 55%, #23090A 100%);
+    }
+    .login-card {
+      width: min(430px, 100%);
+      background: var(--card);
+      border-radius: 22px;
+      padding: 28px 26px 22px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, .42);
+      border: 1px solid rgba(255, 255, 255, .14);
+    }
+    .login-logo { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 18px; }
+    .login-logo .box { background: #fff; border-radius: 16px; padding: 10px 18px; box-shadow: 0 6px 20px rgba(0, 0, 0, .12); margin-bottom: 10px; }
+    .login-logo img { height: 52px; width: auto; display: block; object-fit: contain; }
+    .login-logo h1 { margin: 0; font-size: 18px; font-weight: 800; color: var(--txt); }
+    .login-logo p { margin: 3px 0 0; font-size: 12px; color: var(--mut); }
+    .demo-hint { margin-top: 12px; background: var(--bg-subtle); border: 1px dashed var(--borda); border-radius: 12px; padding: 10px 12px; font-size: 11.5px; color: var(--txt2); }
+    .demo-hint .btns { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
+
+    /* ── SHELL ADMIN COM SIDEBAR RECOLHÍVEL ── */
+    .app-shell { display: none; min-height: 100vh; }
+    .app-shell.on { display: block; }
+    .sidebar {
+      width: 248px;
+      position: fixed;
+      left: 0; top: 0; bottom: 0;
+      z-index: 120;
+      background: linear-gradient(180deg, var(--brand) 0%, var(--brand-dark) 100%);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      transition: width .24s ease;
+      overflow: hidden;
+      box-shadow: 4px 0 24px rgba(0, 0, 0, .18);
+    }
+    .sb-colapsada .sidebar { width: 64px; }
+    .sb-logo {
+      padding: 14px 12px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, .14);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .sb-logo .img-box {
+      width: 40px; height: 40px; border-radius: 11px;
+      background: rgba(255, 255, 255, .96); padding: 3px;
+      display: grid; place-items: center; flex: none;
+    }
+    .sb-logo .img-box img { width: 100%; height: 100%; object-fit: contain; }
+    .sb-logo .nm { font-size: 13.5px; font-weight: 800; line-height: 1.15; }
+    .sb-logo .sb { font-size: 10px; opacity: .8; }
+    .sb-colapsada .sb-logo .tx { opacity: 0; pointer-events: none; }
+
+    .sb-menu { flex: 1; padding: 10px 8px; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 3px; }
+    .sb-item {
+      width: 100%; border: 0; background: transparent; color: rgba(255, 255, 255, .86);
+      padding: 10px 12px; border-radius: 11px;
+      display: flex; align-items: center; gap: 11px;
+      font-size: 13px; font-weight: 600; white-space: nowrap; text-align: left;
+      transition: background .15s, color .15s;
+    }
+    .sb-item i { font-size: 17px; width: 20px; text-align: center; flex: none; }
+    .sb-item:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+    .sb-item.on { background: rgba(255, 255, 255, .22); color: #fff; box-shadow: inset 3px 0 0 #fff; }
+    .sb-colapsada .sb-item span { opacity: 0; pointer-events: none; }
+    .sb-foot { padding: 10px 8px; border-top: 1px solid rgba(255, 255, 255, .14); display: flex; flex-direction: column; gap: 4px; }
+
+    .main-area {
+      margin-left: 248px;
+      min-height: 100vh;
+      transition: margin-left .24s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .sb-colapsada .main-area { margin-left: 64px; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 80;
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--borda);
+      padding: 10px 20px;
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .topbar h2 { margin: 0; font-size: 16.5px; font-weight: 800; }
+    .topbar-r { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .content { padding: 18px 20px 44px; max-width: 1320px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .tab-pane { display: none; flex-direction: column; gap: 16px; }
+    .tab-pane.on { display: flex; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .kpi {
+      background: var(--card); border: 1px solid var(--borda); border-radius: 14px;
+      padding: 14px 16px; box-shadow: var(--sombra);
+    }
+    .kpi .lbl { font-size: 11.5px; font-weight: 600; color: var(--mut); text-transform: uppercase; letter-spacing: .03em; }
+    .kpi .val { font-size: 24px; font-weight: 800; color: var(--txt); margin-top: 3px; line-height: 1.1; }
+    .kpi .sub { font-size: 11.5px; color: var(--txt2); margin-top: 4px; }
+
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--borda); border-radius: 12px; background: var(--card); }
+    table.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    table.tbl th, table.tbl td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--linha); vertical-align: middle; }
+    table.tbl thead th { background: var(--bg-subtle); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--mut); font-weight: 700; white-space: nowrap; }
+    table.tbl tbody tr:hover { background: var(--bg-subtle); }
+
+    .pin-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      background: linear-gradient(135deg, var(--brand-dark), var(--brand));
+      color: #fff; border-radius: 16px; padding: 16px 20px;
+    }
+    .pin-big {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 26px; font-weight: 800; letter-spacing: .16em;
+      background: rgba(255, 255, 255, .16); padding: 6px 14px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, .28);
+    }
+
+    .pauta-adm {
+      background: var(--card); border: 1.5px solid var(--borda); border-radius: 14px; padding: 15px 17px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .pauta-adm.aberta { border-color: var(--ok); box-shadow: 0 4px 18px rgba(21, 128, 61, .12); }
+
+    .cfg-sec { border-top: 1px solid var(--borda); padding-top: 16px; margin-top: 16px; }
+    .cfg-sec:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+    .cfg-sec h3 { margin: 0 0 10px; font-size: 14.5px; font-weight: 700; color: var(--brand); display: flex; align-items: center; gap: 8px; }
+    .chk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 9px 14px; }
+    .chk-card {
+      display: flex; align-items: center; gap: 9px; padding: 9px 12px;
+      border: 1px solid var(--borda); border-radius: 10px; background: var(--bg-subtle);
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+
+    .ata-preview-paper {
+      background: #fff; color: #111; border: 1px solid #CBD5E1; border-radius: 12px;
+      padding: 26px 30px; box-shadow: var(--sombra); font-family: Arial, sans-serif; line-height: 1.5;
+    }
+    .ata-preview-paper.timbrado .paper-head {
+      text-align: center; border-bottom: 2px solid var(--brand); padding-bottom: 12px; margin-bottom: 18px;
+    }
+
+    @media (max-width: 760px) {
+      .sb-colapsada .sidebar { width: 0; }
+      .sb-colapsada .main-area { margin-left: 0; }
+      .main-area { margin-left: 0; }
+      .content { padding: 14px 12px 40px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- TELA DE LOGIN -->
+  <div class="login-screen" id="secLogin">
+    <div class="login-card entra">
+      <div class="login-logo">
+        <div class="box"><img src="../assets/logo-claro.png" alt="IBJP"></div>
+        <h1>Secretaria &amp; Mesário IBJP</h1>
+        <p>Gestão de Assembleias, Votações e Atas Oficiais</p>
+      </div>
+      <div id="errLogin" class="alert bad" style="display:none;margin-bottom:12px"></div>
+      <form id="frmLogin">
+        <div class="f-group">
+          <label for="inpLogin">Usuário ou E-mail</label>
+          <input id="inpLogin" type="text" required autocomplete="username" placeholder="admin ou mesario">
+        </div>
+        <div class="f-group">
+          <label for="inpPass">Senha</label>
+          <input id="inpPass" type="password" required autocomplete="current-password" placeholder="••••••••">
+        </div>
+        <label style="display:inline-flex;align-items:center;gap:7px;font-size:12px;margin-bottom:14px;cursor:pointer">
+          <input id="chkRemember" type="checkbox" checked> Manter conectado neste computador
+        </label>
+        <button id="btnLogin" type="submit" class="btn pri lg block"><i class="bi bi-shield-lock-fill"></i> Entrar no Painel</button>
+      </form>
+      <div id="boxDemoAdmin" class="demo-hint" style="display:none">
+        <strong><i class="bi bi-laptop"></i> Modo Simulador Local — Credenciais Iniciais:</strong>
+        <div class="btns">
+          <button type="button" class="btn sm" id="btnDemoAdm">Secretaria / Admin (admin)</button>
+          <button type="button" class="btn sm" id="btnDemoMes">Modo Mesário (mesario)</button>
+        </div>
+      </div>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--linha);display:flex;justify-content:space-between;font-size:12px">
+        <a href="../"><i class="bi bi-arrow-left"></i> Voltar ao App do Membro</a>
+        <a href="../telao/" target="_blank"><i class="bi bi-display"></i> Telão 16:9</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAINEL PRINCIPAL -->
+  <div class="app-shell" id="appShell">
+    <aside class="sidebar">
+      <div class="sb-logo" id="btnToggleSb" title="Recolher / Expandir menu">
+        <div class="img-box"><img id="sbLogoImg" src="../assets/logo-claro.png" alt="IBJP"></div>
+        <div class="tx">
+          <div class="nm" id="sbIgrejaShort">IBJP Atas</div>
+          <div class="sb" id="sbUserRole">Secretaria</div>
+        </div>
+      </div>
+      <nav class="sb-menu">
+        <button class="sb-item on" data-tab="assembleia"><i class="bi bi-broadcast"></i><span>Assembleia &amp; Pautas</span></button>
+        <button class="sb-item" data-tab="mesario"><i class="bi bi-person-check-fill"></i><span>Modo Mesário</span></button>
+        <button class="sb-item adm-only" data-tab="membros"><i class="bi bi-people-fill"></i><span>Rol de Membros</span></button>
+        <button class="sb-item adm-only" data-tab="ata"><i class="bi bi-file-earmark-pdf-fill"></i><span>Ata &amp; PDF SHA-256</span></button>
+        <button class="sb-item adm-only" data-tab="config"><i class="bi bi-sliders"></i><span>Configurações</span></button>
+        <button class="sb-item adm-only" data-tab="auditoria"><i class="bi bi-journal-check"></i><span>Auditoria</span></button>
+      </nav>
+      <div class="sb-foot">
+        <a class="sb-item" href="../telao/" target="_blank" style="text-decoration:none"><i class="bi bi-display"></i><span>Abrir Telão 16:9</span></a>
+        <a class="sb-item" href="../" target="_blank" style="text-decoration:none"><i class="bi bi-phone"></i><span>App do Membro</span></a>
+        <button class="sb-item" id="btnLogout" type="button"><i class="bi bi-box-arrow-left"></i><span>Sair</span></button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <button class="btn sm" id="btnMobMenu" type="button" title="Menu"><i class="bi bi-list"></i></button>
+        <h2 id="topTitle">Assembleia &amp; Pautas</h2>
+        <div class="topbar-r">
+          <select id="selTemaAdmin" class="btn sm" style="padding:5px 8px">
+            <option value="claro">Tema Claro</option>
+            <option value="institucional">Tema Institucional</option>
+            <option value="escuro">Tema Escuro</option>
+          </select>
+          <button class="btn sm" id="btnRefreshAdmin" type="button"><i class="bi bi-arrow-clockwise"></i> Atualizar</button>
+          <button class="btn sm" id="btnMinhaSenha" type="button" title="Alterar minha senha"><i class="bi bi-key"></i> Senha</button>
+          <span class="badge brand" id="bdgOperador">—</span>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- ABA 1: ASSEMBLEIA & PAUTAS -->
+        <section class="tab-pane on" id="tab-assembleia">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <label style="font-size:12px;font-weight:700;color:var(--mut)">Assembleia:</label>
+              <select id="selAssembleia" style="padding:8px 12px;border-radius:10px;border:1.5px solid var(--borda);background:var(--card);font-weight:600;min-width:260px"></select>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn adm-only" id="btnEditarAsm" type="button"><i class="bi bi-pencil"></i> Editar Dados da Sessão</button>
+              <button class="btn pri adm-only" id="btnNovaAsm" type="button"><i class="bi bi-plus-lg"></i> Nova Assembleia</button>
+            </div>
+          </div>
+
+          <div id="alertaMandato" class="alert warn" style="display:none"></div>
+
+          <div class="pin-banner" id="boxPinBanner" style="display:none">
+            <div>
+              <div style="font-size:11.5px;opacity:.85;text-transform:uppercase;letter-spacing:.05em" id="bnTipoAta">ATA Nº —</div>
+              <div style="font-size:19px;font-weight:800;margin-top:2px" id="bnTitulo">—</div>
+              <div style="font-size:12px;opacity:.9;margin-top:4px" id="bnSub">—</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+              <div style="text-align:center">
+                <div style="font-size:10px;opacity:.85;text-transform:uppercase">Código da Sessão</div>
+                <div class="pin-big" id="bnPin">000000</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <button class="btn sm" id="btnCopiarLinkZap" type="button" style="background:#fff;color:var(--brand);border:0"><i class="bi bi-whatsapp"></i> Copiar Link p/ WhatsApp</button>
+                <a class="btn sm" id="lnkTelaoPin" href="../telao/" target="_blank" style="background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.35)"><i class="bi bi-display"></i> Projetar no Telão</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="kpiGrid">
+            <div class="kpi"><div class="lbl">Status da Sessão</div><div class="val" id="kpiStatus">—</div><div class="sub" id="kpiStatusAcoes"></div></div>
+            <div class="kpi"><div class="lbl">Quórum Presente</div><div class="val" id="kpiQuorum">0</div><div class="sub" id="kpiQuorumSub">—</div></div>
+            <div class="kpi"><div class="lbl">Pautas na Ordem</div><div class="val" id="kpiPautas">0</div><div class="sub" id="kpiPautasSub">—</div></div>
+            <div class="kpi"><div class="lbl">Validação / Cota Gmail</div><div class="val" id="kpiValidacao">—</div><div class="sub" id="kpiGmailSub">—</div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-tit">
+              <h2><i class="bi bi-list-check" style="color:var(--brand)"></i> Ordem do Dia &amp; Controle de Votações</h2>
+              <button class="btn pri sm adm-only" id="btnNovaPauta" type="button"><i class="bi bi-plus-lg"></i> Adicionar Pauta</button>
+            </div>
+            <div id="listaPautasAdmin" style="display:flex;flex-direction:column;gap:12px"></div>
+          </div>
+        </section>
+
+        <!-- ABA 2: MODO MESÁRIO (CONTINGÊNCIA PRESENCIAL) -->
+        <section class="tab-pane" id="tab-mesario">
+          <div class="alert info">
+            <i class="bi bi-person-hearts" style="font-size:20px"></i>
+            <div><strong>Modo Mesário (Contingência Presencial):</strong> use esta tela na mesa da secretaria para registrar presença e voto assistido de membros idosos ou sem celular/internet. Seu nome como mesário fica gravado na trilha de auditoria (preservando o sigilo absoluto em pautas secretas).</div>
+          </div>
+
+          <div class="f-row" style="grid-template-columns:repeat(auto-fit, minmax(320px, 1fr))">
+            <div class="card">
+              <div class="card-tit">
+                <h2><i class="bi bi-person-plus-fill" style="color:var(--brand)"></i> Registrar Presença / Voto Assistido</h2>
+              </div>
+              <div class="f-group">
+                <label for="inpBuscaMesario">Buscar Membro Ativo (Nome ou CPF)</label>
+                <input id="inpBuscaMesario" type="text" placeholder="Digite parte do nome ou CPF...">
+              </div>
+              <div id="listaMesarioBusca" style="display:flex;flex-direction:column;gap:8px;max-height:460px;overflow-y:auto"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-tit">
+                <h2><i class="bi bi-people-fill" style="color:var(--ok)"></i> Lista de Presentes (<span id="txtCountPresMes">0</span>)</h2>
+              </div>
+              <div class="tbl-wrap" style="max-height:460px;overflow-y:auto">
+                <table class="tbl">
+                  <thead><tr><th>Membro</th><th>Horário (Brasília)</th><th>Origem</th></tr></thead>
+                  <tbody id="tbodyPresencas"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ABA 3: ROL DE MEMBROS -->
+        <section class="tab-pane" id="tab-membros">
+          <div class="card">
+            <div class="card-tit">
+              <h2><i class="bi bi-people-fill" style="color:var(--brand)"></i> Rol de Membros da IBJP</h2>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <input id="inpBuscaMembro" type="text" placeholder="Filtrar nome ou CPF..." style="padding:7px 11px;border:1.5px solid var(--borda);border-radius:9px;background:var(--input-bg)">
+                <button class="btn sm" id="btnImportMembros" type="button"><i class="bi bi-upload"></i> Importar CSV / Planilha</button>
+                <button class="btn pri sm" id="btnNovoMembro" type="button"><i class="bi bi-person-plus"></i> Novo Membro</button>
+              </div>
+            </div>
+            <div class="tbl-wrap">
+              <table class="tbl">
+                <thead><tr><th>Nome Completo</th><th>CPF</th><th>Nascimento / Idade</th><th>Cargo</th><th>Status</th><th>Ações</th></tr></thead>
+                <tbody id="tbodyMembros"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ABA 4: ATA & PDF SHA-256 -->
+        <section class="tab-pane" id="tab-ata">
+          <div class="card">
+            <div class="card-tit">
+              <h2><i class="bi bi-file-earmark-text-fill" style="color:var(--brand)"></i> Redação Oficial da Ata &amp; Relatório PDF (Hash SHA-256)</h2>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn sm" id="btnGerarRascunho" type="button"><i class="bi bi-magic"></i> Gerar Rascunho Padrão IBJP</button>
+                <button class="btn sm" id="btnRevisarIa" type="button"><i class="bi bi-stars"></i> Revisar com Gemini IA</button>
+                <button class="btn pdf sm" id="btnEmitirPdf" type="button"><i class="bi bi-file-earmark-pdf-fill"></i> Emitir PDF com SHA-256</button>
+              </div>
+            </div>
+            <div id="boxStatusPdf" style="margin-bottom:12px"></div>
+            <div class="f-group">
+              <label for="txtAtaEditor">Texto da Ata (100% editável — padrão texto corrido de `atas-exemplos/`):</label>
+              <textarea id="txtAtaEditor" rows="12" style="line-height:1.55;font-family:Arial,sans-serif"></textarea>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+              <span style="font-size:12px;color:var(--mut)">O estilo do documento (Papel Timbrado com Logo ou Texto Puro Cartorário) é configurado na aba <strong>Configurações</strong>.</span>
+              <button class="btn ok sm" id="btnSalvarTextoAta" type="button"><i class="bi bi-save"></i> Salvar Texto da Ata</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-tit">
+              <h2><i class="bi bi-eye"></i> Pré-visualização do Documento Final</h2>
+              <button class="btn sm" id="btnImprimirLocal" type="button"><i class="bi bi-printer"></i> Imprimir / Salvar PDF (Navegador)</button>
+            </div>
+            <div id="boxPreviewAta" class="ata-preview-paper"></div>
+          </div>
+        </section>
+
+        <!-- ABA 5: CONFIGURAÇÕES (100% EDITÁVEIS) -->
+        <section class="tab-pane" id="tab-config">
+          <form id="frmConfig" class="card">
+            <div class="card-tit">
+              <h2><i class="bi bi-sliders" style="color:var(--brand)"></i> Configurações Gerais (Tudo Editável)</h2>
+              <button type="submit" class="btn pri"><i class="bi bi-save"></i> Salvar Todas as Configurações</button>
+            </div>
+
+            <!-- 1. Identidade & Visual -->
+            <div class="cfg-sec">
+              <h3><i class="bi bi-building"></i> 1. Identidade da Igreja &amp; Cores</h3>
+              <div class="f-row">
+                <div class="f-group"><label>Denominação Oficial</label><input id="cfgChurchName" type="text"></div>
+                <div class="f-group"><label>Sigla</label><input id="cfgShortName" type="text"></div>
+                <div class="f-group"><label>CNPJ (opcional)</label><input id="cfgCnpj" type="text" placeholder="00.000.000/0001-00"></div>
+                <div class="f-group"><label>Próximo Nº de Ata</label><input id="cfgNextAta" type="number" min="1"></div>
+              </div>
+              <div class="f-row">
+                <div class="f-group"><label>Endereço Completo (usado na Ata)</label><input id="cfgAddress" type="text"></div>
+                <div class="f-group"><label>Cidade / UF</label><input id="cfgCityState" type="text"></div>
+                <div class="f-group"><label>E-mail da Secretaria</label><input id="cfgEmail" type="email"></div>
+              </div>
+              <div class="f-row">
+                <div class="f-group"><label>URL Pública (GitHub Pages p/ QR Code)</label><input id="cfgPublicUrl" type="url" placeholder="https://ibjp-secretaria.github.io/ata-ibjp/"></div>
+                <div class="f-group"><label>ID do Logo no Google Drive (p/ PDF GAS)</label><input id="cfgLogoDrive" type="text" placeholder="Opcional: ID do arquivo PNG no Drive"></div>
+                <div class="f-group"><label>Cor Primária</label><input id="cfgPriColor" type="color" style="height:42px;padding:3px"></div>
+                <div class="f-group"><label>Cor Destaque</label><input id="cfgAccColor" type="color" style="height:42px;padding:3px"></div>
+              </div>
+            </div>
+
+            <!-- 2. Papel Timbrado & Layout da Ata -->
+            <div class="cfg-sec">
+              <h3><i class="bi bi-file-earmark-richtext"></i> 2. Layout da Ata, Papel Timbrado &amp; Logo</h3>
+              <div class="f-row">
+                <div class="f-group">
+                  <label>Estilo do Documento da Ata</label>
+                  <select id="cfgEstiloDoc">
+                    <option value="timbrado">Papel Timbrado Institucional (com Cabeçalho/Logo IBJP)</option>
+                    <option value="puro">Texto Puro Cartorário (Livro de Atas minimalista)</option>
+                  </select>
+                </div>
+                <div class="f-group">
+                  <label>Fonte do PDF</label>
+                  <select id="cfgFonteDoc">
+                    <option value="Arial">Arial (padrão das atas atuais)</option>
+                    <option value="Times New Roman">Times New Roman</option>
+                    <option value="Calibri">Calibri</option>
+                    <option value="Georgia">Georgia</option>
+                  </select>
+                </div>
+                <div class="f-group">
+                  <label>Tamanho da Fonte (pt)</label>
+                  <input id="cfgFonteTam" type="number" min="9" max="14" value="11">
+                </div>
+              </div>
+              <div class="chk-grid" style="margin-bottom:12px">
+                <label class="chk-card"><input id="cfgExibirLogo" type="checkbox"> Exibir Logo da Igreja no cabeçalho</label>
+                <label class="chk-card"><input id="cfgExibirCab" type="checkbox"> Exibir Cabeçalho Institucional</label>
+                <label class="chk-card"><input id="cfgExibirCnpj" type="checkbox"> Exibir CNPJ no cabeçalho</label>
+                <label class="chk-card"><input id="cfgExibirLinha" type="checkbox"> Exibir linha separadora institucional</label>
+                <label class="chk-card"><input id="cfgExibirHash" type="checkbox"> Rodapé com Hash SHA-256 (Obrigatório Cartório)</label>
+                <label class="chk-card"><input id="cfgAnexoPres" type="checkbox"> Incluir Anexo I (Lista de Presença Auditável)</label>
+                <label class="chk-card"><input id="cfgAnexoVot" type="checkbox"> Incluir Anexo II (Mapa de Votações)</label>
+                <label class="chk-card"><input id="cfgQuadroAss" type="checkbox"> Incluir Quadro de Assinaturas (Gov.br/ICP)</label>
+              </div>
+              <div class="f-group">
+                <label>Modelo de Abertura da Ata (editável — variáveis: <code>{{numero_ata}}</code>, <code>{{tipo_label}}</code>, <code>{{church_name}}</code>, <code>{{endereco}}</code>, <code>{{data_extenso}}</code>, <code>{{local_realizacao}}</code>)</label>
+                <textarea id="cfgModAbertura" rows="2"></textarea>
+              </div>
+              <div class="f-group">
+                <label>Modelo de Fechamento da Ata (editável — variáveis: <code>{{hora_encerramento_extenso}}</code>, <code>{{oracao_encerramento_trecho}}</code>, <code>{{secretario_cargo}}</code>, <code>{{secretario_nome}}</code>, <code>{{presidente_cargo_assinatura}}</code>)</label>
+                <textarea id="cfgModFechamento" rows="2"></textarea>
+              </div>
+            </div>
+
+            <!-- 3. Diretoria (7 Cargos do Art. 12) -->
+            <div class="cfg-sec">
+              <h3><i class="bi bi-award"></i> 3. Diretoria Atual (Art. 12 do Estatuto — 7 Cargos + Mandato)</h3>
+              <div class="f-row">
+                <div class="f-group"><label>1º Presidente (ou Pastor Presidente)</label><input id="cfgDirP1" type="text"></div>
+                <div class="f-group"><label>Cargo na Ata (1º Presidente)</label><input id="cfgDirP1Cargo" type="text"></div>
+                <div class="f-group"><label>2º Presidente</label><input id="cfgDirP2" type="text"></div>
+                <div class="f-group"><label>3º Presidente</label><input id="cfgDirP3" type="text"></div>
+              </div>
+              <div class="f-row">
+                <div class="f-group"><label>1º Secretário(a)</label><input id="cfgDirS1" type="text"></div>
+                <div class="f-group"><label>Cargo na Ata (1º Secretário)</label><input id="cfgDirS1Cargo" type="text"></div>
+                <div class="f-group"><label>2º Secretário(a)</label><input id="cfgDirS2" type="text"></div>
+              </div>
+              <div class="f-row">
+                <div class="f-group"><label>1º Tesoureiro(a)</label><input id="cfgDirT1" type="text"></div>
+                <div class="f-group"><label>2º Tesoureiro(a)</label><input id="cfgDirT2" type="text"></div>
+                <div class="f-group"><label>Início do Mandato</label><input id="cfgMandatoIni" type="date"></div>
+                <div class="f-group"><label>Término do Mandato (alerta cartorário)</label><input id="cfgMandatoFim" type="date"></div>
+              </div>
+            </div>
+
+            <!-- 4. Regras Estatutárias & IA -->
+            <div class="cfg-sec">
+              <h3><i class="bi bi-bank"></i> 4. Regras Estatutárias &amp; Inteligência Artificial (Gemini)</h3>
+              <div class="f-row">
+                <div class="f-group"><label>Quórum Ordinária 1ª Chamada (%)</label><input id="cfgQOrd" type="number" min="1" max="100"></div>
+                <div class="f-group"><label>Intervalo 2ª Chamada (min)</label><input id="cfgInt2" type="number" min="0" max="120"></div>
+                <div class="f-group"><label>Idade Maioridade Civil (Art. 10)</label><input id="cfgIdade18" type="number" min="16" max="21"></div>
+                <div class="f-group">
+                  <label>Validação Padrão de Membros</label>
+                  <select id="cfgModoVal">
+                    <option value="cpf_nasc_pin">CPF + Nascimento + PIN da Sessão (Zero cota Gmail)</option>
+                    <option value="otp_email">Código OTP por E-mail (Cota 100/dia Gmail)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="f-row">
+                <div class="f-group">
+                  <label>Gemini API Key (opcional — salva apenas em ScriptProperties)</label>
+                  <input id="cfgGeminiKey" type="password" placeholder="Deixe em branco para manter a chave atual">
+                </div>
+                <div class="f-group">
+                  <label>Modelo Gemini</label>
+                  <select id="cfgGeminiModel">
+                    <option value="auto">Automático (Gratuito)</option>
+                    <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                    <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </form>
+
+          <div class="card" id="cardOperadores">
+            <div class="card-tit">
+              <h2><i class="bi bi-person-badge-fill" style="color:var(--brand)"></i> Operadores do Painel (Admin / Secretaria / Mesários)</h2>
+              <button class="btn pri sm" id="btnNovoOperador" type="button"><i class="bi bi-person-plus"></i> Novo Operador / Mesário</button>
+            </div>
+            <div class="tbl-wrap">
+              <table class="tbl">
+                <thead><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>Status</th><th>Último Acesso</th><th>Ações</th></tr></thead>
+                <tbody id="tbodyOperadores"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ABA 6: AUDITORIA -->
+        <section class="tab-pane" id="tab-auditoria">
+          <div class="card">
+            <div class="card-tit">
+              <h2><i class="bi bi-journal-check" style="color:var(--brand)"></i> Log de Auditoria do Sistema</h2>
+            </div>
+            <div class="tbl-wrap">
+              <table class="tbl">
+                <thead><tr><th>Data/Hora (Brasília)</th><th>Ator</th><th>Categoria</th><th>Ação</th><th>Alvo</th><th>Detalhe</th></tr></thead>
+                <tbody id="tbodyAuditoria"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL GENÉRICO -->
+  <div class="veu" id="modalAdm" aria-hidden="true">
+    <div class="folha lg">
+      <div class="alca"></div>
+      <div class="folha-cab">
+        <h2 id="maTit">—</h2>
+        <button type="button" class="btn-fechar" id="maFechar">&times;</button>
+      </div>
+      <div class="folha-corpo" id="maCorpo"></div>
+    </div>
+  </div>
+
+  <script src="../shared/config.js?v=1.0.0"></script>
+  <script src="../shared/core.js?v=1.0.0"></script>
+  <script src="admin.js?v=1.0.0"></script>
+</body>
+</html>

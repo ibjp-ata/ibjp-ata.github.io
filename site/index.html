@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Assembleias IBJP — Presença e Votação</title>
+  <meta name="theme-color" content="#8B1E1A">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Assembleias IBJP">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="shared/styles.css?v=1.0.0">
+  <script>
+    (function () {
+      try {
+        var pref = localStorage.getItem('ata-ibjp-tema');
+        if (pref === 'escuro' || pref === 'claro' || pref === 'institucional') {
+          document.documentElement.setAttribute('data-tema', pref);
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          document.documentElement.setAttribute('data-tema', 'escuro');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .asm-banner {
+      background: var(--card);
+      border: 1px solid var(--borda);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--sombra);
+      padding: 16px 18px;
+      border-left: 5px solid var(--brand);
+    }
+    .asm-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      font-size: 12px;
+      color: var(--txt2);
+      margin-top: 8px;
+    }
+    .asm-meta span { display: inline-flex; align-items: center; gap: 5px; }
+
+    .quorum-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--linha);
+    }
+    .quorum-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+    .quorum-num { font-size: 16px; font-weight: 800; color: var(--brand); }
+
+    .member-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--brand-soft);
+      border: 1px solid color-mix(in srgb, var(--brand) 25%, transparent);
+      border-radius: 14px;
+      padding: 12px 15px;
+    }
+    .member-bar .nm { font-weight: 700; font-size: 14px; color: var(--brand-soft-tx); }
+    .member-bar .sub { font-size: 11.5px; color: var(--txt2); }
+
+    .presence-card {
+      text-align: center;
+      padding: 22px 18px;
+      border: 2px dashed color-mix(in srgb, var(--brand) 42%, var(--borda));
+    }
+    .presence-card .ico {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-size: 28px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 10px;
+    }
+    .presence-ok {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 15px;
+      background: var(--ok-bg);
+      color: var(--ok-tx);
+      border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent);
+      border-radius: 14px;
+      font-size: 12.5px;
+    }
+    .presence-ok i { font-size: 24px; flex: none; }
+
+    .pauta-card {
+      background: var(--card);
+      border: 1.5px solid var(--borda);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--sombra);
+      padding: 16px 18px;
+      transition: border-color .2s;
+    }
+    .pauta-card.aberta {
+      border-color: var(--brand);
+      box-shadow: 0 6px 22px color-mix(in srgb, var(--brand) 14%, transparent);
+    }
+    .pauta-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .pauta-tit { margin: 0 0 6px; font-size: 15.5px; font-weight: 700; color: var(--txt); }
+    .pauta-desc { margin: 0 0 12px; font-size: 13px; color: var(--txt2); white-space: pre-line; }
+
+    .opt-list { display: flex; flex-direction: column; gap: 9px; margin-top: 10px; }
+    .opt-btn {
+      width: 100%;
+      text-align: left;
+      padding: 13px 15px;
+      border-radius: 12px;
+      border: 1.5px solid var(--borda);
+      background: var(--bg-subtle);
+      color: var(--txt);
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: all .16s ease;
+    }
+    .opt-btn:hover {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+      color: var(--brand-soft-tx);
+      transform: translateY(-1px);
+    }
+    .opt-btn .circle {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--borda);
+      flex: none;
+    }
+    .opt-btn:hover .circle { border-color: var(--brand); background: var(--brand); box-shadow: inset 0 0 0 4px #fff; }
+
+    .res-row { margin-top: 8px; }
+    .res-lbl { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; }
+
+    .recibo-box {
+      margin-top: 10px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--ok-bg);
+      color: var(--ok-tx);
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .recibo-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 700;
+      font-size: 12px;
+      background: rgba(0, 0, 0, .08);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .pin-input {
+      font-size: 20px !important;
+      font-weight: 700;
+      letter-spacing: .22em;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .demo-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px dashed var(--borda);
+      background: var(--bg-subtle);
+      font-size: 11.5px;
+      color: var(--txt2);
+    }
+    .demo-box .btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+
+    .foot-legal {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--mut);
+      margin-top: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--borda);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-in">
+      <div class="marca">
+        <div class="logo-pill">
+          <img id="imgLogo" src="assets/logo-claro.png" alt="IBJP">
+        </div>
+        <div>
+          <h1 id="txtIgrejaNome">Assembleias IBJP</h1>
+          <div class="sub" id="txtIgrejaSub">Igreja Batista no Jardim Paulista · Várzea Paulista/SP</div>
+        </div>
+      </div>
+      <div class="topo-dir">
+        <span class="status-chip" id="chipStatus"><span class="dot"></span><span id="chipStatusTxt">Carregando...</span></span>
+        <button class="topo-btn" id="btnTema" type="button" title="Alternar tema Claro / Escuro"><i class="bi bi-moon-stars"></i></button>
+        <a class="topo-btn" href="admin/" title="Painel da Secretaria e Modo Mesário"><i class="bi bi-shield-lock"></i> Secretaria</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Banner da Assembleia Ativa -->
+    <section class="asm-banner entra" id="secAssembleia">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <span class="badge brand" id="bdgAta">Ata nº —</span>
+        <span class="badge mut" id="bdgModalidade">—</span>
+      </div>
+      <h2 id="txtAsmTitulo" style="margin:8px 0 0;font-size:18px;font-weight:800">Conectando ao servidor...</h2>
+      <div class="asm-meta" id="txtAsmMeta"></div>
+      <div class="quorum-box" id="boxQuorum" style="display:none">
+        <div class="quorum-top">
+          <span>Quórum presente: <strong class="quorum-num" id="txtQuorumNum">0</strong> <span id="txtQuorumMeta" style="color:var(--mut)"></span></span>
+          <span id="txtQuorumBadge" class="badge mut">—</span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" id="barQuorum" style="width:0%"></div></div>
+      </div>
+    </section>
+
+    <!-- Etapa 1: Identificação do Membro -->
+    <section class="card entra" id="secLoginMembro" style="display:none">
+      <div class="card-tit">
+        <h2><i class="bi bi-person-vcard" style="color:var(--brand)"></i> Identificação do Membro</h2>
+        <span class="badge info" id="bdgModoValidacao">CPF + Nascimento + PIN</span>
+      </div>
+      <p style="margin:0 0 14px;font-size:12.5px;color:var(--txt2)">
+        Informe seus dados cadastrados na secretaria da igreja para registrar presença e participar das votações ao vivo.
+      </p>
+
+      <div id="errLoginMembro" class="alert bad" style="display:none;margin-bottom:12px"></div>
+
+      <form id="frmMembro" autocomplete="off">
+        <div class="f-row">
+          <div class="f-group">
+            <label for="inpCpf">CPF do Membro *</label>
+            <input id="inpCpf" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" required>
+          </div>
+          <div class="f-group" id="grpNasc">
+            <label for="inpNasc">Data de Nascimento *</label>
+            <input id="inpNasc" type="date" required>
+          </div>
+        </div>
+
+        <div class="f-group" id="grpPin">
+          <label for="inpPin">Código da Sessão (6 dígitos exibidos no Telão / WhatsApp) *</label>
+          <input id="inpPin" class="pin-input" type="text" inputmode="numeric" maxlength="6" placeholder="000000" required>
+        </div>
+
+        <div id="grpOtp" style="display:none">
+          <div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:12px;flex-wrap:wrap">
+            <div class="f-group" style="flex:1;margin:0;min-width:170px">
+              <label for="inpOtp">Código OTP enviado por E-mail *</label>
+              <input id="inpOtp" class="pin-input" type="text" inputmode="numeric" maxlength="6" placeholder="000000">
+            </div>
+            <button id="btnPedirOtp" type="button" class="btn"><i class="bi bi-envelope-paper"></i> Enviar Código</button>
+          </div>
+        </div>
+
+        <button id="btnEntrarMembro" type="submit" class="btn pri lg block">
+          <i class="bi bi-box-arrow-in-right"></i> Validar Acesso à Assembleia
+        </button>
+      </form>
+
+      <div class="alert info" style="margin-top:14px">
+        <i class="bi bi-people-fill" style="font-size:17px"></i>
+        <div><strong>Está sem celular ou precisa de ajuda?</strong> Procure a equipe da secretaria na mesa de apoio (<strong>Modo Mesário</strong>) para registrar sua presença e voto com segurança.</div>
+      </div>
+
+      <div id="boxDemoLocal" class="demo-box" style="display:none">
+        <strong><i class="bi bi-laptop"></i> Modo Simulador Local — Preenchimento Rápido de Teste:</strong>
+        <div class="btns">
+          <button type="button" class="btn sm" id="btnDemoAdulto">Pr. Edson (18+)</button>
+          <button type="button" class="btn sm" id="btnDemoSec">Mariseuma (18+)</button>
+          <button type="button" class="btn sm" id="btnDemoMenor">Jovem &lt;18 (Teste Art. 10)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Etapa 2 e 3: Área Autenticada do Membro -->
+    <section id="secAreaMembro" style="display:none;flex-direction:column;gap:14px">
+      <div class="member-bar entra">
+        <div>
+          <div class="nm" id="txtMemNome">—</div>
+          <div class="sub" id="txtMemMeta">—</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button id="btnAtualizar" type="button" class="btn sm"><i class="bi bi-arrow-clockwise"></i> Atualizar</button>
+          <button id="btnSairMembro" type="button" class="btn sm ghost"><i class="bi bi-box-arrow-right"></i> Sair</button>
+        </div>
+      </div>
+
+      <!-- Card de Confirmação de Presença -->
+      <div id="boxPresencaPendente" class="card presence-card entra" style="display:none">
+        <div class="ico"><i class="bi bi-check2-circle"></i></div>
+        <h2 style="margin:0 0 6px;font-size:17px">Confirme sua Presença</h2>
+        <p style="margin:0 0 14px;font-size:12.5px;color:var(--txt2)">
+          Para entrar no quórum oficial e liberar as votações, confirme sua presença abaixo. O sistema registrará horário oficial de Brasília, dispositivo e IP para validade jurídica (MP 2.200-2/2001).
+        </p>
+        <label style="display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--txt2);margin-bottom:14px;cursor:pointer">
+          <input id="chkGeo" type="checkbox" checked> Compartilhar localização aproximada (opcional, reforça comprovação presencial)
+        </label>
+        <button id="btnConfirmarPresenca" type="button" class="btn ok lg block">
+          <i class="bi bi-fingerprint"></i> Confirmar Minha Presença Agora
+        </button>
+      </div>
+
+      <!-- Comprovante de Presença Confirmada -->
+      <div id="boxPresencaConfirmada" class="presence-ok entra" style="display:none">
+        <i class="bi bi-patch-check-fill"></i>
+        <div>
+          <strong>Presença confirmada no quórum oficial!</strong><br>
+          <span id="txtPresencaTs">Registrada em —</span>
+        </div>
+      </div>
+
+      <!-- Lista de Pautas da Ordem do Dia -->
+      <div id="boxPautasWrap" style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <h2 style="margin:0;font-size:15.5px;font-weight:800"><i class="bi bi-ui-checks-grid" style="color:var(--brand)"></i> Ordem do Dia &amp; Votações</h2>
+          <span class="badge mut" id="txtPollInfo">Atualização automática</span>
+        </div>
+        <div id="listaPautas" style="display:flex;flex-direction:column;gap:12px"></div>
+      </div>
+    </section>
+
+    <!-- Estado quando Assembleia Encerrada / Sem Sessão -->
+    <section class="card entra" id="secSemSessao" style="display:none;text-align:center;padding:28px 18px">
+      <i class="bi bi-calendar2-check" style="font-size:40px;color:var(--brand)"></i>
+      <h2 id="txtSemSessaoTit" style="margin:10px 0 6px;font-size:17px">Nenhuma assembleia aberta no momento</h2>
+      <p id="txtSemSessaoDesc" style="margin:0;font-size:13px;color:var(--txt2)">
+        Quando a diretoria abrir a próxima assembleia, basta ler o QR Code no telão ou atualizar esta página.
+      </p>
+      <div id="boxHashEncerrada" style="display:none;margin-top:16px;text-align:left"></div>
+      <div style="margin-top:16px">
+        <button type="button" class="btn pri" onclick="location.reload()"><i class="bi bi-arrow-clockwise"></i> Verificar Novamente</button>
+      </div>
+    </section>
+
+    <footer class="foot-legal">
+      <strong>Igreja Batista no Jardim Paulista (IBJP)</strong> · Av. Pacaembú, 696 — Várzea Paulista/SP<br>
+      Trilha de auditoria conforme MP 2.200-2/2001 · Votos secretos protegidos por token anônimo sem vínculo com CPF.
+    </footer>
+  </main>
+
+  <!-- Modal / Bottom-Sheet de Confirmação de Voto -->
+  <div class="veu" id="modalVoto" aria-hidden="true">
+    <div class="folha">
+      <div class="alca"></div>
+      <div class="folha-cab">
+        <div>
+          <h2>Confirmar Voto</h2>
+          <div class="sub" id="mvSub" style="font-size:11.5px;color:var(--mut)">Confira sua escolha antes de registrar</div>
+        </div>
+        <button type="button" class="btn-fechar" id="mvFechar" aria-label="Fechar">&times;</button>
+      </div>
+      <div class="folha-corpo">
+        <div id="mvPautaTit" style="font-weight:700;font-size:15px;margin-bottom:10px"></div>
+        <div id="mvSigiloInfo" class="alert info" style="margin-bottom:12px"></div>
+        <div style="padding:14px;border-radius:12px;background:var(--brand-soft);border:1.5px solid var(--brand);margin-bottom:16px">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--brand-soft-tx);letter-spacing:.04em">Opção selecionada:</div>
+          <div id="mvOpcao" style="font-size:17px;font-weight:800;color:var(--brand);margin-top:3px"></div>
+        </div>
+        <p style="margin:0 0 14px;font-size:12px;color:var(--mut)">
+          Após confirmar, seu voto será computado de forma definitiva e não poderá ser alterado.
+        </p>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+          <button type="button" class="btn" id="mvCancelar">Voltar e Revisar</button>
+          <button type="button" class="btn pri lg" id="mvConfirmar"><i class="bi bi-check-circle-fill"></i> Confirmar Meu Voto</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="shared/config.js?v=1.0.0"></script>
+  <script src="shared/core.js?v=1.0.0"></script>
+  <script src="membro.js?v=1.0.0"></script>
+</body>
+</html>

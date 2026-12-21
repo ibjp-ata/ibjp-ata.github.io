@@ -1,0 +1,12 @@
+Leia `AGENT.md`, `diretriz_sistema_assembleia_igreja.md` e os exemplos em `atas-exemplos\`.
+Inspecione também a pasta `D:\Projetos 2026 Antigravity\calendario-ibjp` para absorver a identidade visual (logo, paleta, layout PC/celular) e a arquitetura utilizada lá (Google Apps Script + GitHub + estrutura de IA).
+
+Sem criar ou alterar código ainda, apresente:
+1. O padrão extraído das atas reais da igreja em `atas-exemplos\` (cabeçalho, quórum, cargos e fechamento).
+2. Como vamos reaproveitar a identidade visual e a arquitetura do `calendario-ibjp` (adaptada para a conta `secretariaibjp@gmail.com`) unida aos requisitos jurídicos do `AGENT.md`.
+3. A stack final (Apps Script + Google Sheets/Docs + GitHub) e o schema das abas/tabelas, garantindo obrigatoriamente:
+   - Controle de concorrência com `LockService` para suportar de 60 a 100 membros registrando presença e votando simultaneamente sem perda de dados.
+   - Geração do relatório final em PDF com cálculo nativo de **Hash SHA-256** (`Utilities.computeDigest`) impresso no rodapé para validade jurídica.
+4. O plano de implementação dividido em 4 fases curtas.
+
+Aguarde minha aprovação antes de iniciar a Fase 1.

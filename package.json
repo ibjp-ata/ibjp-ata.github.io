@@ -1,0 +1,13 @@
+{
+  "name": "ata-ibjp",
+  "version": "1.0.0",
+  "description": "Sistema de Assembleia Digital, Presença, Votação e Atas com Validade Jurídica — Igreja Batista no Jardim Paulista (IBJP)",
+  "private": true,
+  "scripts": {
+    "start": "node server/simulador.js",
+    "dev": "node server/simulador.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

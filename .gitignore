@@ -1,0 +1,14 @@
+# Documentos privados/sensíveis da igreja (LGPD — nunca subir para repositório público)
+atas-exemplos/
+estatuto/
+
+# Banco e segredos do simulador local
+data/db-local.json
+data/secrets-local.json
+
+# Ambiente / sistema
+node_modules/
+.env
+*.log
+.DS_Store
+Thumbs.db
