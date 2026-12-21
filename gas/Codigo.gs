@@ -1519,7 +1519,7 @@ function defaultConfig_() {
     cityState: 'Várzea Paulista/SP',
     secretariaEmail: 'ibjp.secretaria@gmail.com',
     phone: '',
-    publicUrl: '',
+    publicUrl: 'https://ibjp-ata.github.io/',
     primaryColor: '#8B1E1A',
     primaryDark: '#58100E',
     accentColor: '#DF5A2B',
