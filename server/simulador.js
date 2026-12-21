@@ -92,7 +92,66 @@ function gerarTokenVotoUnico(assembleiaId, pautaId, membroId) {
   return sha256Hex(`${assembleiaId}|${pautaId}|${membroId}|${getPautaSalt(pautaId)}`);
 }
 
-// ── PERSISTÊNCIA LOCAL (ESPELHO DAS 8 ABAS DO GOOGLE SHEETS) ─────────────────
+const PERMISSOES_LISTA = [
+  'gerir_assembleias', 'gerir_membros', 'modo_mesario', 'gerir_ata_pdf',
+  'gerir_config', 'gerir_operadores', 'ver_auditoria', 'receber_email_otp'
+];
+
+function defaultPerfis() {
+  return [
+    {
+      id: 'admin', nome: 'Administrador',
+      descricao: 'Acesso total ao sistema, configurações, perfis, operadores e e-mails OTP.',
+      sistema: true,
+      perms: { gerir_assembleias: true, gerir_membros: true, modo_mesario: true, gerir_ata_pdf: true, gerir_config: true, gerir_operadores: true, ver_auditoria: true, receber_email_otp: true }
+    },
+    {
+      id: 'secretaria', nome: 'Secretaria',
+      descricao: 'Gerencia membros, assembleias, pautas, atas/PDF e configurações da igreja.',
+      sistema: true,
+      perms: { gerir_assembleias: true, gerir_membros: true, modo_mesario: true, gerir_ata_pdf: true, gerir_config: true, gerir_operadores: false, ver_auditoria: true, receber_email_otp: true }
+    },
+    {
+      id: 'mesario', nome: 'Mesário (Apoio Presencial)',
+      descricao: 'Acesso simplificado para presença e voto assistido (sem disparo de e-mail automático).',
+      sistema: true,
+      perms: { gerir_assembleias: false, gerir_membros: false, modo_mesario: true, gerir_ata_pdf: false, gerir_config: false, gerir_operadores: false, ver_auditoria: false, receber_email_otp: false }
+    }
+  ];
+}
+
+function normalizarPerms(raw) {
+  const out = {};
+  PERMISSOES_LISTA.forEach(k => { out[k] = Boolean(raw && raw[k]); });
+  return out;
+}
+
+function getPerfis() {
+  if (!Array.isArray(db.perfis) || !db.perfis.length) {
+    db.perfis = defaultPerfis();
+    saveDb(db);
+  }
+  return db.perfis;
+}
+
+function resolverPerfil(perfilId) {
+  const pid = String(perfilId || '').trim().toLowerCase();
+  const found = getPerfis().find(p => p.id.toLowerCase() === pid);
+  if (found) {
+    if (found.id === 'admin') return Object.assign({}, found, { perms: defaultPerfis()[0].perms });
+    return Object.assign({}, found, { perms: normalizarPerms(found.perms) });
+  }
+  return defaultPerfis()[2];
+}
+
+function temPermissao(sess, perm) {
+  if (!sess) return false;
+  if (sess.perfil === 'admin') return true;
+  const p = resolverPerfil(sess.perfil);
+  return Boolean(p && p.perms && p.perms[perm]);
+}
+
+// ── PERSISTÊNCIA LOCAL (ESPELHO DAS 9 ABAS DO GOOGLE SHEETS) ─────────────────
 function initDb() {
   if (fs.existsSync(DB_PATH)) {
     try { return JSON.parse(fs.readFileSync(DB_PATH, 'utf8')); } catch (_) {}
@@ -134,6 +193,7 @@ function withLock(fn) {
 
 // ── SESSÕES E OTP EM MEMÓRIA (ESPELHO DE CacheService) ───────────────────────
 const adminSessions = new Map();
+const adminOtps = new Map();
 const memberSessions = new Map();
 const memberOtps = new Map();
 const loginAttempts = new Map();
@@ -519,9 +579,11 @@ function handleLoginAdmin(payload, clientIp) {
   loginAttempts.delete(loginIn);
   u.last_login_at = agoraBrasiliaISO();
   const token = crypto.randomBytes(24).toString('hex');
+  const pObj = resolverPerfil(u.perfil);
   const sess = {
     userId: u.id, nome: u.nome, login: u.login, email: u.email,
-    perfil: u.perfil, mustChangePassword: Boolean(u.must_change_password),
+    perfil: u.perfil, perfilNome: pObj.nome, perms: pObj.perms,
+    mustChangePassword: Boolean(u.must_change_password),
     exp: Date.now() + 6 * 3600 * 1000
   };
   adminSessions.set(token, sess);
@@ -531,6 +593,7 @@ function handleLoginAdmin(payload, clientIp) {
 }
 
 function buildAdminBootstrap(sess) {
+  const sessAtual = Object.assign({}, sess, { perms: resolverPerfil(sess.perfil).perms });
   const votosResumo = {};
   db.votos.forEach(v => {
     if (!votosResumo[v.pauta_id]) votosResumo[v.pauta_id] = { total: 0, contagem: {}, nominais: [] };
@@ -551,19 +614,20 @@ function buildAdminBootstrap(sess) {
     version: '1.0.0',
     now_brasilia: agoraBrasiliaISO(),
     email_quota_remaining: 100,
-    session: sess,
+    session: sessAtual,
     config: cfgCopy,
+    perfis: getPerfis(),
     membros: db.membros,
     assembleias: db.assembleias,
     pautas: db.pautas,
     presencas: db.presencas,
     votos_resumo: votosResumo,
-    usuarios_admin: db.usuarios_admin.map(u => ({
+    usuarios_admin: temPermissao(sessAtual, 'gerir_operadores') ? db.usuarios_admin.map(u => ({
       id: u.id, membro_id: u.membro_id, nome: u.nome, email: u.email, login: u.login,
       perfil: u.perfil, ativo: u.ativo !== false, must_change_password: Boolean(u.must_change_password),
       last_login_at: u.last_login_at
-    })),
-    auditoria: db.auditoria.slice(-200).reverse()
+    })) : [],
+    auditoria: temPermissao(sessAtual, 'ver_auditoria') ? db.auditoria.slice(-200).reverse() : []
   };
 }
 
@@ -685,6 +749,35 @@ async function dispatchPost(body, clientIp) {
   if (action === 'registrar_presenca') return withLock(() => handleRegistrarPresenca(payload, clientIp));
   if (action === 'registrar_voto') return withLock(() => handleRegistrarVoto(payload));
   if (action === 'login') return handleLoginAdmin(payload, clientIp);
+  if (action === 'request_password_reset') {
+    const loginIn = String(payload.login || '').trim().toLowerCase();
+    const u = db.usuarios_admin.find(x => x.ativo !== false && (String(x.login).toLowerCase() === loginIn || String(x.email || '').toLowerCase() === loginIn));
+    if (!u || !u.email) return { ok: true, message: 'Se o cadastro existir com e-mail autorizado, enviamos um código OTP.' };
+    const pObj = resolverPerfil(u.perfil);
+    if (!pObj.perms || !pObj.perms.receber_email_otp) {
+      return { ok: false, error: 'Seu perfil não utiliza recuperação automática por e-mail. Solicite ao Administrador o reset de senha temporária no painel.' };
+    }
+    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    adminOtps.set(u.id, { otp, exp: Date.now() + 15 * 60 * 1000 });
+    console.log(`[SIMULADOR OTP ADMIN] ${u.login}: ${otp}`);
+    return { ok: true, message: `Código OTP gerado (simulador local): ${otp}`, dev_otp: otp };
+  }
+  if (action === 'confirm_password_reset') {
+    const loginIn = String(payload.login || '').trim().toLowerCase();
+    const otp = String(payload.otp || '').trim();
+    const nova = String(payload.new_password || '');
+    if (nova.length < 6) return { ok: false, error: 'Nova senha deve ter mínimo de 6 caracteres.' };
+    const u = db.usuarios_admin.find(x => String(x.login).toLowerCase() === loginIn || String(x.email || '').toLowerCase() === loginIn);
+    if (!u) return { ok: false, error: 'Usuário não encontrado.' };
+    const saved = adminOtps.get(u.id);
+    if (!saved || saved.otp !== otp || Date.now() > saved.exp) return { ok: false, error: 'Código OTP inválido ou expirado.' };
+    adminOtps.delete(u.id);
+    u.password_hash = hashSenha(nova);
+    u.must_change_password = false;
+    u.password_updated_at = agoraBrasiliaISO();
+    saveDb(db);
+    return { ok: true };
+  }
 
   const sess = adminSessions.get(token);
   if (!sess || Date.now() > sess.exp) return { ok: false, authRequired: true, error: 'Sessão expirada. Faça login novamente.' };
@@ -701,12 +794,14 @@ async function dispatchPost(body, clientIp) {
       u.password_hash = hashSenha(nova);
       u.must_change_password = false;
       u.password_updated_at = agoraBrasiliaISO();
+      sess.mustChangePassword = false;
       saveDb(db);
       return { ok: true };
     });
   }
 
   if (action === 'mesario_presenca') {
+    if (!temPermissao(sess, 'modo_mesario')) return { ok: false, error: 'Permissão insuficiente (Modo Mesário).' };
     return withLock(() => {
       const asm = db.assembleias.find(a => a.id === String(payload.assembleia_id || ''));
       if (!asm || asm.status !== 'aberta') return { ok: false, error: 'Assembleia precisa estar aberta.' };
@@ -737,6 +832,7 @@ async function dispatchPost(body, clientIp) {
   }
 
   if (action === 'mesario_voto') {
+    if (!temPermissao(sess, 'modo_mesario')) return { ok: false, error: 'Permissão insuficiente (Modo Mesário).' };
     return withLock(() => {
       const asmId = String(payload.assembleia_id || '');
       const pauta = db.pautas.find(p => p.id === String(payload.pauta_id || '') && p.assembleia_id === asmId);
@@ -776,11 +872,8 @@ async function dispatchPost(body, clientIp) {
     });
   }
 
-  if (sess.perfil !== 'admin' && sess.perfil !== 'secretaria') {
-    return { ok: false, error: 'Permissão insuficiente (apenas Secretaria/Admin).' };
-  }
-
   if (action === 'save_membro') {
+    if (!temPermissao(sess, 'gerir_membros')) return { ok: false, error: 'Permissão insuficiente (Membros).' };
     return withLock(() => {
       const cpf = onlyDigits(payload.cpf);
       const nome = String(payload.nome_completo || '').trim();
@@ -951,6 +1044,7 @@ async function dispatchPost(body, clientIp) {
   }
 
   if (action === 'save_config') {
+    if (!temPermissao(sess, 'gerir_config')) return { ok: false, error: 'Permissão insuficiente (Configurações).' };
     return withLock(() => {
       db.config = mergeDeep(db.config, payload.config || {});
       if (payload.geminiApiKey && String(payload.geminiApiKey).trim()) {
@@ -967,7 +1061,7 @@ async function dispatchPost(body, clientIp) {
   }
 
   if (action === 'save_usuario_admin') {
-    if (sess.perfil !== 'admin') return { ok: false, error: 'Apenas Admin.' };
+    if (!temPermissao(sess, 'gerir_operadores')) return { ok: false, error: 'Permissão insuficiente (Operadores).' };
     return withLock(() => {
       const id = String(payload.id || '').trim();
       const login = String(payload.login || '').trim().toLowerCase();
@@ -994,8 +1088,60 @@ async function dispatchPost(body, clientIp) {
     });
   }
 
-  if (action === 'gerar_rascunho_ata') return gerarRascunhoAtaLocal(payload.assembleia_id);
-  if (action === 'gerar_pdf_ata') return withLock(() => gerarPacotePdfLocal(sess, payload));
+  if (action === 'admin_reset_password') {
+    if (!temPermissao(sess, 'gerir_operadores')) return { ok: false, error: 'Permissão insuficiente (Resetar Senha).' };
+    return withLock(() => {
+      const u = db.usuarios_admin.find(x => x.id === String(payload.user_id || ''));
+      if (!u) return { ok: false, error: 'Operador não encontrado.' };
+      const tempPass = 'IBJP-' + String(Math.floor(1000 + Math.random() * 9000)) + String.fromCharCode(65 + Math.floor(Math.random() * 26));
+      u.password_hash = hashSenha(tempPass);
+      u.must_change_password = true;
+      u.password_updated_at = agoraBrasiliaISO();
+      addAudit(sess.nome, sess.perfil, 'usuarios', 'ADMIN_RESET_SENHA', u.login, 'ok', 'Senha temporária gerada', clientIp);
+      saveDb(db);
+      return { ok: true, temp_password: tempPass, email_enviado: false, login: u.login };
+    });
+  }
+
+  if (action === 'save_perfil') {
+    if (!temPermissao(sess, 'gerir_operadores')) return { ok: false, error: 'Permissão insuficiente (Perfis).' };
+    return withLock(() => {
+      const nome = String(payload.nome || '').trim();
+      if (!nome) return { ok: false, error: 'Nome do perfil obrigatório.' };
+      let id = String(payload.id || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+      if (!id) id = nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 24) || ('perfil_' + crypto.randomBytes(3).toString('hex'));
+      const list = getPerfis();
+      const idx = list.findIndex(p => p.id === id);
+      const obj = {
+        id, nome, descricao: String(payload.descricao || '').trim(),
+        sistema: idx >= 0 ? list[idx].sistema : false,
+        perms: id === 'admin' ? defaultPerfis()[0].perms : normalizarPerms(payload.perms || {})
+      };
+      if (idx >= 0) list[idx] = obj; else list.push(obj);
+      db.perfis = list;
+      addAudit(sess.nome, sess.perfil, 'perfis', idx >= 0 ? 'ATUALIZAR_PERFIL' : 'CRIAR_PERFIL', id, 'ok', nome, clientIp);
+      saveDb(db);
+      return { ok: true, perfil: obj, perfis: list };
+    });
+  }
+
+  if (action === 'delete_perfil') {
+    if (!temPermissao(sess, 'gerir_operadores')) return { ok: false, error: 'Permissão insuficiente (Perfis).' };
+    return withLock(() => {
+      const id = String(payload.id || '').trim();
+      const list = getPerfis();
+      const p = list.find(x => x.id === id);
+      if (!p) return { ok: false, error: 'Perfil não encontrado.' };
+      if (p.sistema) return { ok: false, error: 'Perfis padrão do sistema não podem ser excluídos.' };
+      if (db.usuarios_admin.some(u => u.perfil === id)) return { ok: false, error: 'Há operadores usando este perfil.' };
+      db.perfis = list.filter(x => x.id !== id);
+      saveDb(db);
+      return { ok: true, perfis: db.perfis };
+    });
+  }
+
+  if (action === 'gerar_rascunho_ata') return temPermissao(sess, 'gerir_ata_pdf') ? gerarRascunhoAtaLocal(payload.assembleia_id) : { ok: false, error: 'Permissão insuficiente (Ata/PDF).' };
+  if (action === 'gerar_pdf_ata') return temPermissao(sess, 'gerir_ata_pdf') ? withLock(() => gerarPacotePdfLocal(sess, payload)) : { ok: false, error: 'Permissão insuficiente (Ata/PDF).' };
 
   if (action === 'revisar_ata_ia') {
     if (!secrets.geminiApiKey) {

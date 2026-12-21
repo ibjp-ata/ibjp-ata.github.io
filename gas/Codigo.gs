@@ -28,6 +28,7 @@ const GEMINI_AUTO_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini
 
 const ABAS = {
   membros: ['id', 'nome_completo', 'cpf', 'cpf_ult4', 'telefone_whatsapp', 'email', 'data_nascimento', 'status_ativo', 'cargo_igreja', 'perfil', 'updated_at'],
+  perfis: ['id', 'nome', 'descricao', 'sistema', 'perms_json'],
   usuarios_admin: ['id', 'membro_id', 'nome', 'email', 'login', 'perfil', 'ativo', 'must_change_password', 'last_login_at', 'password_updated_at', 'password_hash'],
   assembleias: ['id', 'numero_ata', 'tipo', 'titulo', 'data_assembleia', 'hora_1a_chamada', 'hora_2a_chamada', 'hora_encerramento', 'modalidade', 'modo_validacao', 'local_endereco', 'presidente_nome', 'presidente_cargo', 'secretario_nome', 'secretario_cargo', 'hino_abertura', 'oracao_abertura', 'oracao_encerramento', 'token_qrcode', 'codigo_sessao_pin', 'status', 'quorum_total', 'ata_texto_final', 'hash_conteudo_sha256', 'hash_pdf_sha256', 'pdf_drive_file_id', 'pdf_url', 'created_at', 'updated_at'],
   presencas: ['id', 'assembleia_id', 'membro_id', 'membro_nome', 'cpf_mascarado', 'metodo_validacao', 'timestamp_brasilia', 'ip_address', 'user_agent', 'latitude', 'longitude', 'registrado_por_mesario_id', 'mesario_nome'],
@@ -36,6 +37,55 @@ const ABAS = {
   auditoria: ['timestamp_brasilia', 'ator', 'perfil', 'categoria', 'acao', 'alvo', 'status', 'detalhe', 'ip_address'],
   configuracoes: ['chave', 'valor_json']
 };
+
+const PERMISSOES_LISTA = [
+  'gerir_assembleias',
+  'gerir_membros',
+  'modo_mesario',
+  'gerir_ata_pdf',
+  'gerir_config',
+  'gerir_operadores',
+  'ver_auditoria',
+  'receber_email_otp'
+];
+
+function defaultPerfis_() {
+  return [
+    {
+      id: 'admin',
+      nome: 'Administrador',
+      descricao: 'Acesso total ao sistema, configurações, perfis, operadores e e-mails OTP.',
+      sistema: true,
+      perms: {
+        gerir_assembleias: true, gerir_membros: true, modo_mesario: true,
+        gerir_ata_pdf: true, gerir_config: true, gerir_operadores: true,
+        ver_auditoria: true, receber_email_otp: true
+      }
+    },
+    {
+      id: 'secretaria',
+      nome: 'Secretaria',
+      descricao: 'Gerencia membros, assembleias, pautas, atas/PDF e configurações da igreja.',
+      sistema: true,
+      perms: {
+        gerir_assembleias: true, gerir_membros: true, modo_mesario: true,
+        gerir_ata_pdf: true, gerir_config: true, gerir_operadores: false,
+        ver_auditoria: true, receber_email_otp: true
+      }
+    },
+    {
+      id: 'mesario',
+      nome: 'Mesário (Apoio Presencial)',
+      descricao: 'Acesso simplificado para registrar presença e voto assistido (sem consumo de e-mail automático).',
+      sistema: true,
+      perms: {
+        gerir_assembleias: false, gerir_membros: false, modo_mesario: true,
+        gerir_ata_pdf: false, gerir_config: false, gerir_operadores: false,
+        ver_auditoria: false, receber_email_otp: false
+      }
+    }
+  ];
+}
 
 // ── MENU NA PLANILHA GOOGLE ───────────────────────────────────────────────────
 function onOpen() {
@@ -66,12 +116,15 @@ function configurarPlanilhaAtaIBJP() {
       sh.setFrozenRows(1);
     }
   });
-  // Garante configuração inicial se vazia
+  // Garante configuração inicial e perfis padrão se vazios
   if (!lerConfigRaw_()) {
     salvarConfig_(defaultConfig_());
   }
+  if (!lerTabela_('perfis').length) {
+    salvarPerfis_(defaultPerfis_());
+  }
   try {
-    SpreadsheetApp.getUi().alert('As 8 abas do Sistema de Assembleias IBJP foram verificadas com sucesso!');
+    SpreadsheetApp.getUi().alert('As 9 abas do Sistema de Assembleias IBJP foram verificadas com sucesso!');
   } catch (e) {}
 }
 
@@ -182,55 +235,83 @@ function doPost(e) {
       return jsonResp_({ ok: true });
     }
     if (action === 'change_password') {
-      return jsonResp_(withScriptLock_(function () { return trocarSenhaAdminLocked_(sess, payload); }));
+      return jsonResp_(withScriptLock_(function () { return trocarSenhaAdminLocked_(sess, token, payload); }));
     }
     if (action === 'admin_bootstrap') return jsonResp_(montarBootstrapAdmin_(sess));
 
-    // Modo Mesário (admin, secretaria ou mesario)
+    // Modo Mesário
     if (action === 'mesario_presenca') {
+      if (!temPermissao_(sess, 'modo_mesario')) return jsonResp_({ ok: false, error: 'Seu perfil não possui permissão de Modo Mesário.' });
       return jsonResp_(withScriptLock_(function () { return registrarPresencaMesarioLocked_(sess, payload); }));
     }
     if (action === 'mesario_voto') {
+      if (!temPermissao_(sess, 'modo_mesario')) return jsonResp_({ ok: false, error: 'Seu perfil não possui permissão de Modo Mesário.' });
       return jsonResp_(withScriptLock_(function () { return registrarVotoMesarioLocked_(sess, payload); }));
     }
 
-    // Ações restritas a admin / secretaria
-    if (sess.perfil !== 'admin' && sess.perfil !== 'secretaria') {
-      return jsonResp_({ ok: false, error: 'Permissão insuficiente para esta ação (apenas Secretaria/Admin).' });
-    }
-
+    // Membros
     if (action === 'save_membro') {
+      if (!temPermissao_(sess, 'gerir_membros')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Gerenciar Membros).' });
       return jsonResp_(withScriptLock_(function () { return salvarMembroLocked_(sess, payload); }));
     }
     if (action === 'import_membros') {
+      if (!temPermissao_(sess, 'gerir_membros')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Importar Membros).' });
       return jsonResp_(withScriptLock_(function () { return importarMembrosLocked_(sess, payload); }));
     }
+
+    // Assembleias & Pautas
     if (action === 'save_assembleia') {
+      if (!temPermissao_(sess, 'gerir_assembleias') && !temPermissao_(sess, 'gerir_ata_pdf')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Gerenciar Assembleias).' });
       return jsonResp_(withScriptLock_(function () { return salvarAssembleiaLocked_(sess, payload); }));
     }
     if (action === 'set_assembleia_status') {
+      if (!temPermissao_(sess, 'gerir_assembleias')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Abrir/Encerrar Assembleia).' });
       return jsonResp_(withScriptLock_(function () { return alterarStatusAssembleiaLocked_(sess, payload); }));
     }
     if (action === 'save_pauta') {
+      if (!temPermissao_(sess, 'gerir_assembleias')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Gerenciar Pautas).' });
       return jsonResp_(withScriptLock_(function () { return salvarPautaLocked_(sess, payload); }));
     }
     if (action === 'set_pauta_status') {
+      if (!temPermissao_(sess, 'gerir_assembleias')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Controlar Votação).' });
       return jsonResp_(withScriptLock_(function () { return alterarStatusPautaLocked_(sess, payload); }));
     }
+
+    // Configurações
     if (action === 'save_config') {
+      if (!temPermissao_(sess, 'gerir_config')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Configurações).' });
       return jsonResp_(withScriptLock_(function () { return salvarConfigAdminLocked_(sess, payload); }));
     }
+
+    // Operadores & Perfis Personalizados
     if (action === 'save_usuario_admin') {
-      if (sess.perfil !== 'admin') return jsonResp_({ ok: false, error: 'Apenas Admin pode gerenciar operadores.' });
+      if (!temPermissao_(sess, 'gerir_operadores')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Gerenciar Operadores).' });
       return jsonResp_(withScriptLock_(function () { return salvarUsuarioAdminLocked_(sess, payload); }));
     }
+    if (action === 'admin_reset_password') {
+      if (!temPermissao_(sess, 'gerir_operadores')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Resetar Senha).' });
+      return jsonResp_(withScriptLock_(function () { return resetarSenhaOperadorLocked_(sess, payload); }));
+    }
+    if (action === 'save_perfil') {
+      if (!temPermissao_(sess, 'gerir_operadores')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Gerenciar Perfis).' });
+      return jsonResp_(withScriptLock_(function () { return salvarPerfilLocked_(sess, payload); }));
+    }
+    if (action === 'delete_perfil') {
+      if (!temPermissao_(sess, 'gerir_operadores')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Excluir Perfil).' });
+      return jsonResp_(withScriptLock_(function () { return excluirPerfilLocked_(sess, payload); }));
+    }
+
+    // Ata & PDF
     if (action === 'gerar_rascunho_ata') {
+      if (!temPermissao_(sess, 'gerir_ata_pdf')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Gerar Ata).' });
       return jsonResp_(gerarRascunhoAta_(payload.assembleia_id));
     }
     if (action === 'revisar_ata_ia') {
+      if (!temPermissao_(sess, 'gerir_ata_pdf')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Revisar Ata com IA).' });
       return jsonResp_(revisarAtaComGemini_(payload));
     }
     if (action === 'gerar_pdf_ata') {
+      if (!temPermissao_(sess, 'gerir_ata_pdf')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Emitir PDF SHA-256).' });
       return jsonResp_(withScriptLock_(function () { return gerarPdfAtaLocked_(sess, payload); }));
     }
 
@@ -678,20 +759,23 @@ function montarBootstrapAdmin_(sess) {
     }
   });
 
+  const perfis = lerPerfis_();
+  const sessAtual = Object.assign({}, sess, { perms: resolverPerfil_(sess.perfil).perms });
   return {
     ok: true,
     version: VERSAO_GAS,
     now_brasilia: agoraBrasiliaISO_(),
     email_quota_remaining: MailApp.getRemainingDailyQuota(),
-    session: sess,
+    session: sessAtual,
     config: cfg,
+    perfis: perfis,
     membros: membros,
     assembleias: assembleias,
     pautas: pautas,
     presencas: presencas,
     votos_resumo: votosResumo,
-    usuarios_admin: usuarios,
-    auditoria: auditoria
+    usuarios_admin: temPermissao_(sessAtual, 'gerir_operadores') ? usuarios : [],
+    auditoria: temPermissao_(sessAtual, 'ver_auditoria') ? auditoria : []
   };
 }
 
@@ -1268,12 +1352,15 @@ function loginAdmin_(payload) {
   escreverTabela_('usuarios_admin', users);
 
   const token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 12);
+  const perfilObj = resolverPerfil_(user.perfil);
   const sess = {
     userId: user.id,
     nome: user.nome,
     login: user.login,
     email: user.email,
     perfil: user.perfil,
+    perfilNome: perfilObj.nome,
+    perms: perfilObj.perms,
     mustChangePassword: bool_(user.must_change_password)
   };
   cache.put('ADM_SESS_' + token, JSON.stringify(sess), 21600);
@@ -1288,7 +1375,7 @@ function validarSessaoAdmin_(token) {
   try { return JSON.parse(raw); } catch (e) { return null; }
 }
 
-function trocarSenhaAdminLocked_(sess, payload) {
+function trocarSenhaAdminLocked_(sess, token, payload) {
   const atual = String(payload.current_password || '');
   const nova = String(payload.new_password || '');
   if (nova.length < 6) return { ok: false, error: 'A nova senha deve ter no mínimo 6 caracteres.' };
@@ -1299,19 +1386,38 @@ function trocarSenhaAdminLocked_(sess, payload) {
   u.must_change_password = false;
   u.password_updated_at = agoraBrasiliaISO_();
   escreverTabela_('usuarios_admin', users);
+  sess.mustChangePassword = false;
+  if (token) CacheService.getScriptCache().put('ADM_SESS_' + token, JSON.stringify(sess), 21600);
   registrarAuditoria_(sess.nome, sess.perfil, 'acesso', 'TROCAR_SENHA', u.login, 'ok', 'Senha atualizada', '');
   return { ok: true };
 }
 
 function solicitarResetSenhaAdmin_(payload) {
   const loginIn = String(payload.login || '').trim().toLowerCase();
+  if (!loginIn) return { ok: false, error: 'Informe seu login ou e-mail cadastrado.' };
   const users = lerTabela_('usuarios_admin');
   const u = users.find(function (x) { return bool_(x.ativo) && (String(x.login).toLowerCase() === loginIn || String(x.email || '').toLowerCase() === loginIn); });
-  if (!u || !u.email) return { ok: true, message: 'Se o cadastro existir com e-mail válido, um código de 6 dígitos foi enviado.' };
+  if (!u || !u.email) {
+    return { ok: true, message: 'Se o login existir com e-mail autorizado, enviamos um código de 6 dígitos.' };
+  }
+  // Restrição de cota Gmail: apenas perfis com permissão `receber_email_otp` disparam e-mail automático!
+  const perfilObj = resolverPerfil_(u.perfil);
+  if (!perfilObj.perms || !perfilObj.perms.receber_email_otp) {
+    registrarAuditoria_(u.login, u.perfil, 'acesso', 'OTP_BLOQUEADO_PERFIL', u.login, 'warn', 'Perfil sem permissão receber_email_otp', '');
+    return { ok: false, error: 'Seu perfil não utiliza recuperação automática por e-mail. Solicite ao Administrador o reset de senha temporária no painel.' };
+  }
+  if (MailApp.getRemainingDailyQuota() <= 5) {
+    return { ok: false, error: 'Cota diária gratuita de e-mail próxima do limite. Peça ao Administrador uma senha temporária no painel.' };
+  }
   const otp = String(Math.floor(100000 + Math.random() * 900000));
   CacheService.getScriptCache().put('ADM_OTP_' + u.id, otp, 900);
-  GmailApp.sendEmail(u.email, 'Recuperação de senha — Assembleias IBJP', 'Seu código OTP de recuperação é: ' + otp + ' (válido por 15 minutos).');
-  return { ok: true, message: 'Código de recuperação enviado para ' + mascararEmail_(u.email) + '.' };
+  GmailApp.sendEmail(
+    u.email,
+    'Código de recuperação — Assembleias IBJP',
+    'Olá, ' + u.nome + '.\n\nSeu código OTP de recuperação de senha do Painel Assembleias IBJP é: ' + otp + '\n\nVálido por 15 minutos.'
+  );
+  registrarAuditoria_(u.nome, u.perfil, 'acesso', 'OTP_ENVIADO', u.login, 'ok', 'OTP enviado para ' + mascararEmail_(u.email), '');
+  return { ok: true, message: 'Código OTP de 6 dígitos enviado para ' + mascararEmail_(u.email) + ' (validade: 15 min).' };
 }
 
 function confirmarResetSenhaAdmin_(payload) {
@@ -1329,7 +1435,131 @@ function confirmarResetSenhaAdmin_(payload) {
   u.must_change_password = false;
   u.password_updated_at = agoraBrasiliaISO_();
   escreverTabela_('usuarios_admin', users);
+  registrarAuditoria_(u.nome, u.perfil, 'acesso', 'RESET_SENHA_OTP', u.login, 'ok', 'Senha redefinida via OTP', '');
   return { ok: true };
+}
+
+function resetarSenhaOperadorLocked_(sess, payload) {
+  const userId = String(payload.user_id || '').trim();
+  const enviarEmail = Boolean(payload.enviar_email);
+  const users = lerTabela_('usuarios_admin');
+  const u = users.find(function (x) { return x.id === userId; });
+  if (!u) return { ok: false, error: 'Operador não encontrado.' };
+
+  const tempPass = 'IBJP-' + String(Math.floor(1000 + Math.random() * 9000)) + String.fromCharCode(65 + Math.floor(Math.random() * 26));
+  u.password_hash = hashSenha_(tempPass);
+  u.must_change_password = true;
+  u.password_updated_at = agoraBrasiliaISO_();
+  escreverTabela_('usuarios_admin', users);
+
+  let emailEnviado = false;
+  const perfilObj = resolverPerfil_(u.perfil);
+  if (enviarEmail && u.email && perfilObj.perms && perfilObj.perms.receber_email_otp && MailApp.getRemainingDailyQuota() > 5) {
+    try {
+      GmailApp.sendEmail(
+        u.email,
+        'Senha temporária — Assembleias IBJP',
+        'Olá, ' + u.nome + '.\n\nO administrador gerou uma senha temporária para seu acesso:\nLogin: ' + u.login + '\nSenha temporária: ' + tempPass + '\n\nNo próximo login o sistema solicitará a criação da sua senha pessoal.'
+      );
+      emailEnviado = true;
+    } catch (e) {}
+  }
+  registrarAuditoria_(sess.nome, sess.perfil, 'usuarios', 'ADMIN_RESET_SENHA', u.login, 'ok', 'Senha temporária gerada' + (emailEnviado ? ' (enviada por e-mail)' : ''), '');
+  return { ok: true, temp_password: tempPass, email_enviado: emailEnviado, login: u.login };
+}
+
+// ── PERFIS PERSONALIZADOS & PERMISSÕES GRANULARES ────────────────────────────
+function lerPerfis_() {
+  const rows = lerTabela_('perfis');
+  if (!rows.length) return defaultPerfis_();
+  return rows.map(function (r) {
+    return {
+      id: String(r.id || '').trim(),
+      nome: String(r.nome || r.id || '').trim(),
+      descricao: String(r.descricao || '').trim(),
+      sistema: bool_(r.sistema),
+      perms: normalizarPerms_(parseJsonSafe_(r.perms_json, {}))
+    };
+  });
+}
+
+function salvarPerfis_(list) {
+  escreverTabela_('perfis', list.map(function (p) {
+    return {
+      id: p.id,
+      nome: p.nome,
+      descricao: p.descricao || '',
+      sistema: Boolean(p.sistema),
+      perms_json: JSON.stringify(normalizarPerms_(p.perms))
+    };
+  }));
+}
+
+function normalizarPerms_(raw) {
+  const out = {};
+  PERMISSOES_LISTA.forEach(function (k) { out[k] = Boolean(raw && raw[k]); });
+  return out;
+}
+
+function resolverPerfil_(perfilId) {
+  const list = lerPerfis_();
+  const pid = String(perfilId || '').trim().toLowerCase();
+  const found = list.find(function (p) { return p.id.toLowerCase() === pid; });
+  if (found) {
+    if (found.id === 'admin') {
+      const allTrue = {};
+      PERMISSOES_LISTA.forEach(function (k) { allTrue[k] = true; });
+      return Object.assign({}, found, { perms: allTrue });
+    }
+    return found;
+  }
+  return defaultPerfis_().find(function (p) { return p.id === 'mesario'; });
+}
+
+function temPermissao_(sess, perm) {
+  if (!sess) return false;
+  if (sess.perfil === 'admin') return true;
+  const pObj = resolverPerfil_(sess.perfil);
+  return Boolean(pObj && pObj.perms && pObj.perms[perm]);
+}
+
+function salvarPerfilLocked_(sess, payload) {
+  const nome = String(payload.nome || '').trim();
+  if (!nome) return { ok: false, error: 'Informe o nome do perfil.' };
+  let id = String(payload.id || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+  if (!id) {
+    id = nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 24) || ('perfil_' + Utilities.getUuid().slice(0, 6));
+  }
+  const list = lerPerfis_();
+  const idx = list.findIndex(function (p) { return p.id === id; });
+  const isAdminSys = id === 'admin';
+  const perms = isAdminSys ? defaultPerfis_()[0].perms : normalizarPerms_(payload.perms || {});
+  const obj = {
+    id: id,
+    nome: nome,
+    descricao: String(payload.descricao || '').trim(),
+    sistema: idx >= 0 ? list[idx].sistema : false,
+    perms: perms
+  };
+  if (idx >= 0) list[idx] = obj;
+  else list.push(obj);
+  salvarPerfis_(list);
+  registrarAuditoria_(sess.nome, sess.perfil, 'perfis', idx >= 0 ? 'ATUALIZAR_PERFIL' : 'CRIAR_PERFIL', obj.id, 'ok', obj.nome, '');
+  return { ok: true, perfil: obj, perfis: list };
+}
+
+function excluirPerfilLocked_(sess, payload) {
+  const id = String(payload.id || '').trim();
+  const list = lerPerfis_();
+  const p = list.find(function (x) { return x.id === id; });
+  if (!p) return { ok: false, error: 'Perfil não encontrado.' };
+  if (p.sistema) return { ok: false, error: 'Perfis padrão do sistema não podem ser excluídos (apenas editados).' };
+  const emUso = lerTabela_('usuarios_admin').some(function (u) { return String(u.perfil) === id; });
+  if (emUso) return { ok: false, error: 'Existem operadores vinculados a este perfil. Reatribua-os antes de excluir.' };
+  const next = list.filter(function (x) { return x.id !== id; });
+  salvarPerfis_(next);
+  registrarAuditoria_(sess.nome, sess.perfil, 'perfis', 'EXCLUIR_PERFIL', id, 'ok', p.nome, '');
+  return { ok: true, perfis: next };
 }
 
 function salvarUsuarioAdminLocked_(sess, payload) {

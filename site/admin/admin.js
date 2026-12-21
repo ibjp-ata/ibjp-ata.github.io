@@ -12,6 +12,24 @@
     pollTimer: null
   };
 
+  const PERM_META = [
+    { key: 'gerir_assembleias', label: 'Assembleias & Pautas (criar, abrir e encerrar votações)' },
+    { key: 'gerir_membros', label: 'Rol de Membros (cadastrar, editar e importar CSV)' },
+    { key: 'modo_mesario', label: 'Modo Mesário (presença e voto assistido presencial)' },
+    { key: 'gerir_ata_pdf', label: 'Ata & PDF SHA-256 (redigir, revisar com IA e emitir PDF)' },
+    { key: 'gerir_config', label: 'Configurações Gerais (igreja, papel timbrado, diretoria e Estatuto)' },
+    { key: 'gerir_operadores', label: 'Operadores & Perfis (criar usuários, perfis e resetar senhas)' },
+    { key: 'ver_auditoria', label: 'Log de Auditoria (visualizar trilha de eventos)' },
+    { key: 'receber_email_otp', label: 'Receber e-mails automáticos / OTP (cota Gmail — ativar só se necessário)' }
+  ];
+
+  function hasPerm(perm) {
+    const sess = st.boot && st.boot.session;
+    if (!sess) return false;
+    if (sess.perfil === 'admin') return true;
+    return Boolean(sess.perms && sess.perms[perm]);
+  }
+
   function openModal(title, html) {
     $('maTit').textContent = title;
     $('maCorpo').innerHTML = html;
@@ -87,15 +105,26 @@
       if (data.config) ATA.applyBranding(data.config);
       const sess = data.session || {};
       $('sbIgrejaShort').textContent = `${(data.config && data.config.shortName) || 'IBJP'} Atas`;
-      $('sbUserRole').textContent = sess.perfil === 'mesario' ? 'Modo Mesário' : 'Secretaria / Admin';
-      $('bdgOperador').textContent = `${sess.nome} (${sess.perfil})`;
+      $('sbUserRole').textContent = sess.perfilNome || sess.perfil || 'Operador';
+      $('bdgOperador').textContent = `${sess.nome} (${sess.perfilNome || sess.perfil})`;
 
-      const isMesarioOnly = sess.perfil === 'mesario';
-      document.querySelectorAll('.adm-only').forEach(el => {
-        el.style.display = isMesarioOnly ? 'none' : '';
+      // Visibilidade dinâmica das abas conforme permissões do perfil
+      document.querySelectorAll('.sb-item[data-perm]').forEach(el => {
+        const req = String(el.dataset.perm || '');
+        if (req === 'any') { el.style.display = ''; return; }
+        const ok = req.split(',').some(p => hasPerm(p.trim()));
+        el.style.display = ok ? '' : 'none';
       });
-      if (isMesarioOnly && !['assembleia', 'mesario'].includes(st.activeTab)) {
-        switchTab('mesario');
+      document.querySelectorAll('.adm-only').forEach(el => {
+        el.style.display = hasPerm('gerir_assembleias') ? '' : 'none';
+      });
+      if ($('frmConfig')) $('frmConfig').style.display = hasPerm('gerir_config') ? '' : 'none';
+
+      // Garante aba ativa permitida
+      const activeBtn = document.querySelector(`.sb-item[data-tab="${st.activeTab}"]`);
+      if (activeBtn && activeBtn.style.display === 'none') {
+        const firstAllowed = document.querySelector('.sb-item[data-tab]:not([style*="display: none"])');
+        if (firstAllowed) switchTab(firstAllowed.dataset.tab);
       }
 
       if (!st.selectedAsmId || !(data.assembleias || []).some(a => a.id === st.selectedAsmId)) {
@@ -104,6 +133,12 @@
       }
 
       renderAll();
+
+      // Troca obrigatória de senha temporária no 1º acesso ou após reset do Admin
+      if (sess.mustChangePassword && !st.forcedPassShown) {
+        st.forcedPassShown = true;
+        openChangePassModal(true);
+      }
     } catch (err) {
       if (/expirada|auth/i.test(err.message)) {
         ATA.setAdminToken('', false);
@@ -172,7 +207,7 @@
     const stLabel = { agendada: 'Agendada', aberta: 'ABERTA', encerrada: 'Encerrada' };
     $('kpiStatus').textContent = stLabel[asm.status] || asm.status;
     $('kpiStatus').style.color = asm.status === 'aberta' ? 'var(--ok)' : (asm.status === 'agendada' ? 'var(--warn)' : 'var(--mut)');
-    const isAdmin = st.boot.session.perfil !== 'mesario';
+    const isAdmin = hasPerm('gerir_assembleias');
     $('kpiStatusAcoes').innerHTML = isAdmin ? (
       asm.status === 'agendada'
         ? `<button class="btn ok sm" id="btnAbrirAsm"><i class="bi bi-play-fill"></i> Abrir Assembleia</button>`
@@ -845,45 +880,159 @@
     $('cfgGeminiKey').value = '';
     $('cfgGeminiKey').placeholder = ig.geminiApiKeyConfigured ? 'Chave já configurada (preencha só para trocar)' : 'Cole sua Gemini API Key gratuita';
     $('cfgGeminiModel').value = ig.geminiModel || 'auto';
+    renderPerfisTable();
     renderOperadoresTable();
+  }
+
+  function renderPerfisTable() {
+    const tbody = $('tbodyPerfis');
+    if (!tbody || !st.boot) return;
+    const canOp = hasPerm('gerir_operadores');
+    if ($('cardPerfis')) $('cardPerfis').style.display = canOp ? 'block' : 'none';
+    const list = st.boot.perfis || [];
+    tbody.innerHTML = list.map(p => {
+      const ativos = PERM_META.filter(m => m.key !== 'receber_email_otp' && p.perms && p.perms[m.key]).map(m => m.label.split(' (')[0]);
+      const emailOk = Boolean(p.perms && p.perms.receber_email_otp);
+      return `
+        <tr>
+          <td>
+            <strong>${ATA.escH(p.nome)}</strong> ${p.sistema ? '<span class="badge mut">Padrão</span>' : '<span class="badge info">Personalizado</span>'}
+            <div style="font-size:11px;color:var(--mut)">${ATA.escH(p.descricao || p.id)}</div>
+          </td>
+          <td style="font-size:11.5px;color:var(--txt2)">${ativos.length ? ativos.map(a => `<span class="badge mut" style="margin:2px 2px 2px 0">${ATA.escH(a)}</span>`).join('') : '<em>Nenhuma</em>'}</td>
+          <td><span class="badge ${emailOk ? 'ok' : 'mut'}">${emailOk ? 'Autorizado (OTP)' : 'Bloqueado (0 cota)'}</span></td>
+          <td style="white-space:nowrap">
+            <button class="btn sm" data-pfedit="${ATA.escH(p.id)}" title="Editar permissões"><i class="bi bi-pencil"></i></button>
+            ${!p.sistema ? `<button class="btn danger sm" data-pfdel="${ATA.escH(p.id)}" title="Excluir perfil"><i class="bi bi-trash"></i></button>` : ''}
+          </td>
+        </tr>
+      `;
+    }).join('');
+    tbody.querySelectorAll('[data-pfedit]').forEach(btn => {
+      btn.onclick = () => openPerfilModal(list.find(x => x.id === btn.dataset.pfedit));
+    });
+    tbody.querySelectorAll('[data-pfdel]').forEach(btn => {
+      btn.onclick = async () => {
+        if (!confirm('Excluir este perfil personalizado?')) return;
+        try {
+          await ATA.apiPost('delete_perfil', { id: btn.dataset.pfdel });
+          ATA.toast('Perfil excluído!', 'ok');
+          await loadBootstrap(true);
+          renderPerfisTable();
+        } catch (err) { ATA.toast(err.message, 'bad'); }
+      };
+    });
+  }
+
+  function openPerfilModal(perfil) {
+    const p = perfil || { id: '', nome: '', descricao: '', sistema: false, perms: { modo_mesario: true, receber_email_otp: false } };
+    const isAdminSys = p.id === 'admin';
+    openModal(perfil ? `Editar Perfil: ${p.nome}` : 'Novo Perfil de Permissões', `
+      <form id="frmPerfilModal">
+        <div class="f-row">
+          <div class="f-group"><label>Nome do Perfil *</label><input id="pfNome" type="text" required value="${ATA.escH(p.nome)}" placeholder="Ex: Tesoureiro, Pastor, Diácono Apoio"></div>
+          <div class="f-group"><label>Descrição</label><input id="pfDesc" type="text" value="${ATA.escH(p.descricao || '')}" placeholder="Resumo das atribuições"></div>
+        </div>
+        <div style="font-size:12px;font-weight:700;color:var(--brand);margin:8px 0">Permissões deste Perfil:</div>
+        <div class="chk-grid" style="margin-bottom:14px">
+          ${PERM_META.map(m => `
+            <label class="chk-card" style="${m.key === 'receber_email_otp' ? 'border-color:var(--warn);background:var(--warn-bg)' : ''}">
+              <input type="checkbox" data-pfperm="${m.key}" ${(isAdminSys || (p.perms && p.perms[m.key])) ? 'checked' : ''} ${isAdminSys ? 'disabled' : ''}>
+              <span>${ATA.escH(m.label)}</span>
+            </label>
+          `).join('')}
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button type="button" class="btn" id="pfCancel">Cancelar</button>
+          <button type="submit" class="btn pri"><i class="bi bi-save"></i> Salvar Perfil</button>
+        </div>
+      </form>
+    `);
+    $('pfCancel').onclick = closeModal;
+    $('frmPerfilModal').onsubmit = async e => {
+      e.preventDefault();
+      const perms = {};
+      document.querySelectorAll('[data-pfperm]').forEach(chk => { perms[chk.dataset.pfperm] = chk.checked; });
+      try {
+        await ATA.apiPost('save_perfil', {
+          id: p.id || '',
+          nome: $('pfNome').value.trim(),
+          descricao: $('pfDesc').value.trim(),
+          perms
+        });
+        closeModal();
+        ATA.toast('Perfil de permissões salvo!', 'ok');
+        await loadBootstrap(true);
+        renderPerfisTable();
+      } catch (err) { ATA.toast(err.message, 'bad'); }
+    };
   }
 
   function renderOperadoresTable() {
     const tbody = $('tbodyOperadores');
     if (!tbody || !st.boot) return;
-    const isAdmin = st.boot.session && st.boot.session.perfil === 'admin';
-    if ($('cardOperadores')) $('cardOperadores').style.display = isAdmin ? 'block' : 'none';
+    const canOp = hasPerm('gerir_operadores');
+    if ($('cardOperadores')) $('cardOperadores').style.display = canOp ? 'block' : 'none';
     const list = st.boot.usuarios_admin || [];
-    tbody.innerHTML = list.map(u => `
-      <tr>
-        <td><strong>${ATA.escH(u.nome)}</strong><div style="font-size:11px;color:var(--mut)">${ATA.escH(u.email || '')}</div></td>
-        <td><code>${ATA.escH(u.login)}</code></td>
-        <td><span class="badge ${u.perfil === 'admin' ? 'brand' : (u.perfil === 'secretaria' ? 'info' : 'warn')}">${ATA.escH(u.perfil)}</span></td>
-        <td><span class="badge ${u.ativo ? 'ok' : 'bad'}">${u.ativo ? 'Ativo' : 'Inativo'}</span></td>
-        <td style="font-size:11.5px">${ATA.escH(String(u.last_login_at || '—').replace('T', ' ').slice(0, 19))}</td>
-        <td><button class="btn sm" data-opedit="${ATA.escH(u.id)}"><i class="bi bi-pencil"></i></button></td>
-      </tr>
-    `).join('');
+    const perfMap = new Map((st.boot.perfis || []).map(p => [p.id, p]));
+    tbody.innerHTML = list.map(u => {
+      const pObj = perfMap.get(u.perfil);
+      return `
+        <tr>
+          <td><strong>${ATA.escH(u.nome)}</strong><div style="font-size:11px;color:var(--mut)">${ATA.escH(u.email || '')}</div></td>
+          <td><code>${ATA.escH(u.login)}</code></td>
+          <td><span class="badge ${u.perfil === 'admin' ? 'brand' : 'info'}">${ATA.escH(pObj ? pObj.nome : u.perfil)}</span></td>
+          <td><span class="badge ${u.ativo ? 'ok' : 'bad'}">${u.ativo ? 'Ativo' : 'Inativo'}</span>${u.must_change_password ? ' <span class="badge warn">Troca obrig.</span>' : ''}</td>
+          <td style="font-size:11.5px">${ATA.escH(String(u.last_login_at || '—').replace('T', ' ').slice(0, 19))}</td>
+          <td style="white-space:nowrap">
+            <button class="btn sm" data-opedit="${ATA.escH(u.id)}" title="Editar"><i class="bi bi-pencil"></i></button>
+            <button class="btn sm" data-opreset="${ATA.escH(u.id)}" title="Gerar senha temporária"><i class="bi bi-key"></i> Resetar</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
     tbody.querySelectorAll('[data-opedit]').forEach(btn => {
       btn.onclick = () => openOperadorModal(list.find(x => x.id === btn.dataset.opedit));
+    });
+    tbody.querySelectorAll('[data-opreset]').forEach(btn => {
+      btn.onclick = async () => {
+        const u = list.find(x => x.id === btn.dataset.opreset);
+        if (!u) return;
+        const pObj = perfMap.get(u.perfil);
+        const podeEmail = Boolean(u.email && pObj && pObj.perms && pObj.perms.receber_email_otp);
+        const enviarEmail = podeEmail && confirm(`Gerar senha temporária para ${u.nome} (${u.login})?\n\nClique OK para também enviar por e-mail (${u.email}), ou Cancelar para cancelar a operação.`);
+        if (!podeEmail && !confirm(`Gerar senha temporária para ${u.nome} (${u.login})?\n(Este perfil não dispara e-mail automático; a senha temporária será exibida na tela para você entregar.)`)) return;
+        try {
+          const res = await ATA.apiPost('admin_reset_password', { user_id: u.id, enviar_email: enviarEmail });
+          openModal('Senha Temporária Gerada', `
+            <div class="alert ok" style="margin-bottom:12px"><i class="bi bi-key-fill"></i><div>Entregue a senha abaixo ao operador. No próximo login, o sistema obrigará a criação de uma senha pessoal.</div></div>
+            <div style="padding:14px;border-radius:12px;background:var(--bg-subtle);border:1.5px dashed var(--brand);text-align:center">
+              <div style="font-size:12px;color:var(--mut)">Login: <strong>${ATA.escH(res.login)}</strong></div>
+              <div style="font-size:24px;font-weight:800;font-family:monospace;letter-spacing:.12em;color:var(--brand);margin-top:4px">${ATA.escH(res.temp_password)}</div>
+              ${res.email_enviado ? '<div style="font-size:11.5px;color:var(--ok);margin-top:6px">Também enviada para o e-mail do operador.</div>' : ''}
+            </div>
+          `);
+          await loadBootstrap(true);
+          renderOperadoresTable();
+        } catch (err) { ATA.toast(err.message, 'bad'); }
+      };
     });
   }
 
   function openOperadorModal(op) {
     const u = op || { nome: '', login: '', email: '', perfil: 'mesario', ativo: true };
-    openModal(op ? `Editar Operador (${u.login})` : 'Novo Operador / Mesário', `
+    const perfis = (st.boot && st.boot.perfis) || [];
+    openModal(op ? `Editar Operador (${u.login})` : 'Novo Operador / Usuário do Painel', `
       <form id="frmOpModal">
         <div class="f-row">
           <div class="f-group"><label>Nome *</label><input id="opNome" type="text" required value="${ATA.escH(u.nome)}"></div>
           <div class="f-group"><label>Login *</label><input id="opLogin" type="text" required value="${ATA.escH(u.login)}"></div>
         </div>
         <div class="f-row">
-          <div class="f-group"><label>E-mail (recuperação OTP)</label><input id="opEmail" type="email" value="${ATA.escH(u.email || '')}"></div>
-          <div class="f-group"><label>Perfil *</label>
+          <div class="f-group"><label>E-mail (usado para OTP apenas se o perfil autorizar)</label><input id="opEmail" type="email" value="${ATA.escH(u.email || '')}"></div>
+          <div class="f-group"><label>Perfil de Permissões *</label>
             <select id="opPerfil">
-              <option value="mesario" ${u.perfil === 'mesario' ? 'selected' : ''}>Mesário (Presença e Voto Assistido)</option>
-              <option value="secretaria" ${u.perfil === 'secretaria' ? 'selected' : ''}>Secretaria (Gestão Completa da Ata)</option>
-              <option value="admin" ${u.perfil === 'admin' ? 'selected' : ''}>Admin (Acesso Total + Operadores)</option>
+              ${perfis.map(p => `<option value="${ATA.escH(p.id)}" ${u.perfil === p.id ? 'selected' : ''}>${ATA.escH(p.nome)}${p.perms && p.perms.receber_email_otp ? ' (OTP ✓)' : ''}</option>`).join('')}
             </select>
           </div>
         </div>
@@ -918,26 +1067,27 @@
     };
   }
 
-  function openChangePassModal() {
-    openModal('Alterar Minha Senha', `
+  function openChangePassModal(obrigatorio) {
+    openModal(obrigatorio ? 'Troca Obrigatória de Senha Temporária' : 'Alterar Minha Senha', `
+      ${obrigatorio ? '<div class="alert warn" style="margin-bottom:12px"><i class="bi bi-shield-exclamation"></i><div>Você entrou com uma senha temporária. Crie sua senha pessoal definitiva agora.</div></div>' : ''}
       <form id="frmChPass">
-        <div class="f-group"><label>Senha Atual *</label><input id="cpAtual" type="password" required></div>
-        <div class="f-group"><label>Nova Senha (mín. 6 caracteres) *</label><input id="cpNova" type="password" required minlength="6"></div>
+        <div class="f-group"><label>Senha Atual (ou Temporária) *</label><input id="cpAtual" type="password" required></div>
+        <div class="f-group"><label>Nova Senha Pessoal (mín. 6 caracteres) *</label><input id="cpNova" type="password" required minlength="6"></div>
         <div class="f-group"><label>Confirmar Nova Senha *</label><input id="cpConf" type="password" required minlength="6"></div>
         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
-          <button type="button" class="btn" id="cpCancel">Cancelar</button>
+          ${obrigatorio ? '' : '<button type="button" class="btn" id="cpCancel">Cancelar</button>'}
           <button type="submit" class="btn pri"><i class="bi bi-key-fill"></i> Atualizar Senha</button>
         </div>
       </form>
     `);
-    $('cpCancel').onclick = closeModal;
+    if ($('cpCancel')) $('cpCancel').onclick = closeModal;
     $('frmChPass').onsubmit = async e => {
       e.preventDefault();
       if ($('cpNova').value !== $('cpConf').value) return ATA.toast('As novas senhas não conferem.', 'bad');
       try {
         await ATA.apiPost('change_password', { current_password: $('cpAtual').value, new_password: $('cpNova').value });
         closeModal();
-        ATA.toast('Senha alterada com sucesso!', 'ok');
+        ATA.toast('Senha pessoal atualizada com sucesso!', 'ok');
       } catch (err) { ATA.toast(err.message, 'bad'); }
     };
   }
@@ -1061,8 +1211,65 @@
     $('btnNovaPauta').onclick = () => openPautaModal(null);
     $('btnNovoMembro').onclick = () => openMembroModal(null);
     $('btnImportMembros').onclick = openImportMembrosModal;
+    if ($('btnNovoPerfil')) $('btnNovoPerfil').onclick = () => openPerfilModal(null);
     if ($('btnNovoOperador')) $('btnNovoOperador').onclick = () => openOperadorModal(null);
-    if ($('btnMinhaSenha')) $('btnMinhaSenha').onclick = openChangePassModal;
+    if ($('btnMinhaSenha')) $('btnMinhaSenha').onclick = () => openChangePassModal(false);
+
+    // Fluxo "Esqueci minha senha" (OTP por e-mail restrito aos perfis autorizados)
+    const showRecMsg = (txt, cls) => {
+      const m = $('msgRecup');
+      if (!txt) { m.style.display = 'none'; return; }
+      m.className = 'alert ' + (cls || 'info');
+      m.textContent = txt;
+      m.style.display = 'flex';
+    };
+    if ($('btnAbrirRecuperar')) {
+      $('btnAbrirRecuperar').onclick = () => {
+        $('frmLogin').style.display = 'none';
+        $('boxRecuperar').style.display = 'block';
+        $('recLogin').value = $('inpLogin').value.trim();
+        showRecMsg('');
+      };
+    }
+    if ($('btnVoltarLogin')) {
+      $('btnVoltarLogin').onclick = () => {
+        $('boxRecuperar').style.display = 'none';
+        $('frmLogin').style.display = 'block';
+      };
+    }
+    if ($('btnPedirOtpAdmin')) {
+      $('btnPedirOtpAdmin').onclick = async () => {
+        showRecMsg('');
+        const login = $('recLogin').value.trim();
+        if (!login) return showRecMsg('Informe seu login ou e-mail.', 'bad');
+        try {
+          const res = await ATA.apiPost('request_password_reset', { login });
+          showRecMsg(res.message || 'Código enviado!', 'ok');
+          $('boxRecPasso2').style.display = 'block';
+        } catch (err) {
+          showRecMsg(err.message, 'bad');
+        }
+      };
+    }
+    if ($('btnConfirmarOtpAdmin')) {
+      $('btnConfirmarOtpAdmin').onclick = async () => {
+        showRecMsg('');
+        try {
+          await ATA.apiPost('confirm_password_reset', {
+            login: $('recLogin').value.trim(),
+            otp: ATA.onlyDigits($('recOtp').value),
+            new_password: $('recNova').value
+          });
+          ATA.toast('Senha redefinida com sucesso! Faça login com sua nova senha.', 'ok', 5000);
+          $('boxRecuperar').style.display = 'none';
+          $('frmLogin').style.display = 'block';
+          $('inpLogin').value = $('recLogin').value.trim();
+          $('inpPass').value = '';
+        } catch (err) {
+          showRecMsg(err.message, 'bad');
+        }
+      };
+    }
     $('inpBuscaMesario').oninput = renderMesarioTab;
     $('inpBuscaMembro').oninput = renderMembrosTab;
     $('frmConfig').onsubmit = saveConfigForm;
