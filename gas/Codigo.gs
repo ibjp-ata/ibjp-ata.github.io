@@ -14,7 +14,7 @@
  *  5. Tudo Configurável: identidade, papel timbrado, logo, diretoria (7 cargos), regras do Estatuto e textos-base da Ata.
  */
 
-const VERSAO_GAS = '1.0.0';
+const VERSAO_GAS = '1.1.1';
 const TZ_BRASILIA = 'America/Sao_Paulo';
 const HASH_ITER = 2000;
 const LOCK_TIMEOUT_MS = 25000;
@@ -91,7 +91,7 @@ function defaultPerfis_() {
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('Assembleias IBJP')
-    .addItem('1. Criar / verificar as 8 abas da planilha', 'configurarPlanilhaAtaIBJP')
+    .addItem('1. Criar / verificar as 9 abas da planilha', 'configurarPlanilhaAtaIBJP')
     .addItem('2. Criar / resetar Admin inicial (admin / ibjp2026)', 'criarAdminInicialPrompt')
     .addSeparator()
     .addItem('3. Verificar cota diária de e-mail (Gmail)', 'mostrarCotaEmail')

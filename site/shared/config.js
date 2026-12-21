@@ -5,7 +5,7 @@
  */
 window.ATA_IBJP_CONFIG = {
   GAS_EXEC_URL: 'https://script.google.com/macros/s/AKfycbxi0y7ALF-VLT3U72-RJsjMUeCboWLUYB0iPgVMNrx7qb_m9EuZAr2apQipsdK7JkXC-A/exec',
-  APP_VERSION: '1.0.0',
+  APP_VERSION: '1.1.1',
   CHURCH_SHORT: 'IBJP',
   POLL_INTERVAL_MS: 5000
 };
