@@ -131,25 +131,26 @@ function configurarPlanilhaAtaIBJP() {
 function criarAdminInicialPrompt() {
   configurarPlanilhaAtaIBJP();
   const users = lerTabela_('usuarios_admin');
-  const existe = users.some(function (u) { return String(u.login).toLowerCase() === 'admin'; });
-  if (!existe) {
-    users.push({
-      id: 'adm-1',
-      membro_id: '',
-      nome: 'Secretaria IBJP (Admin)',
-      email: 'ibjp.secretaria@gmail.com',
-      login: 'admin',
-      perfil: 'admin',
-      ativo: true,
-      must_change_password: true,
-      last_login_at: '',
-      password_updated_at: agoraBrasiliaISO_(),
-      password_hash: hashSenha_('ibjp2026')
-    });
-    escreverTabela_('usuarios_admin', users);
-  }
+  const idx = users.findIndex(function (u) { return String(u.login).toLowerCase() === 'admin'; });
+  const novoAdmin = {
+    id: idx >= 0 ? users[idx].id : 'adm-1',
+    membro_id: '',
+    nome: 'Secretaria IBJP (Admin)',
+    email: 'ibjp.secretaria@gmail.com',
+    login: 'admin',
+    perfil: 'admin',
+    ativo: true,
+    must_change_password: true,
+    last_login_at: idx >= 0 ? (users[idx].last_login_at || '') : '',
+    password_updated_at: agoraBrasiliaISO_(),
+    password_hash: hashSenha_('ibjp2026')
+  };
+  if (idx >= 0) users[idx] = novoAdmin;
+  else users.push(novoAdmin);
+  escreverTabela_('usuarios_admin', users);
+  try { CacheService.getScriptCache().remove('ADM_LOCK_admin'); } catch (e) {}
   try {
-    SpreadsheetApp.getUi().alert('Usuário admin verificado (login: admin | senha inicial: ibjp2026 — troca obrigatória no 1º acesso).');
+    SpreadsheetApp.getUi().alert('Usuário admin criado/resetado com sucesso!\n\nLogin: admin\nSenha inicial: ibjp2026\n(O sistema pedirá para trocar pela sua senha pessoal no 1º acesso.)');
   } catch (e) {}
 }
 
@@ -1337,7 +1338,25 @@ function loginAdmin_(payload) {
     return { ok: false, error: 'Conta temporariamente bloqueada. Aguarde ' + mins + ' minuto(s).' };
   }
 
-  const users = lerTabela_('usuarios_admin');
+  let users = lerTabela_('usuarios_admin');
+  // Auto-bootstrap seguro: se a planilha acabou de ser criada e ainda não há nenhum operador, cria o admin inicial automaticamente
+  if (!users.length) {
+    configurarPlanilhaAtaIBJP();
+    users = [{
+      id: 'adm-1',
+      membro_id: '',
+      nome: 'Secretaria IBJP (Admin)',
+      email: 'ibjp.secretaria@gmail.com',
+      login: 'admin',
+      perfil: 'admin',
+      ativo: true,
+      must_change_password: true,
+      last_login_at: '',
+      password_updated_at: agoraBrasiliaISO_(),
+      password_hash: hashSenha_('ibjp2026')
+    }];
+    escreverTabela_('usuarios_admin', users);
+  }
   const user = users.find(function (u) { return bool_(u.ativo) && (String(u.login).toLowerCase() === loginIn || String(u.email || '').toLowerCase() === loginIn); });
   if (!user || !verificarSenha_(passIn, user.password_hash)) {
     att.count = (att.count || 0) + 1;
