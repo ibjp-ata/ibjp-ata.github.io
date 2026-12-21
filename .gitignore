@@ -5,6 +5,10 @@ estatuto/
 # Banco e segredos do simulador local
 data/db-local.json
 data/secrets-local.json
+tutorial-video/saida-*/
+tutorial-video/_demo-data/
+tutorial-video/*.mp4
+tutorial-video/*.wav
 
 # Ambiente / sistema
 node_modules/

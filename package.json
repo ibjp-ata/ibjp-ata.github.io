@@ -5,7 +5,10 @@
   "private": true,
   "scripts": {
     "start": "node server/simulador.js",
-    "dev": "node server/simulador.js"
+    "dev": "node server/simulador.js",
+    "simulador": "node server/simulador.js",
+    "video:desktop": "node tutorial-video/render.mjs desktop",
+    "video:mobile": "node tutorial-video/render.mjs mobile"
   },
   "engines": {
     "node": ">=18.0.0"

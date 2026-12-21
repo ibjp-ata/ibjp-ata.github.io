@@ -15,8 +15,9 @@ const crypto = require('crypto');
 const PORT = Number(process.env.PORT || 3040);
 const ROOT_DIR = path.resolve(__dirname, '..');
 const SITE_DIR = path.join(ROOT_DIR, 'site');
-const DATA_DIR = path.join(ROOT_DIR, 'data');
-const SEED_PATH = path.join(DATA_DIR, 'seed-inicial.json');
+const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT_DIR, 'data');
+const SEED_PATH = process.env.SEED_PATH ? path.resolve(process.env.SEED_PATH) : path.join(DATA_DIR, 'seed-inicial.json');
+if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 const DB_PATH = path.join(DATA_DIR, 'db-local.json');
 const SECRETS_PATH = path.join(DATA_DIR, 'secrets-local.json');
 

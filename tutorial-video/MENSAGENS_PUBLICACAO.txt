@@ -1,0 +1,37 @@
+====================================================================
+MENSAGENS PRONTAS — VÍDEOS TUTORIAIS ASSEMBLEIAS & ATAS IBJP
+====================================================================
+
+1) VÍDEO PARA A LIDERANÇA / SECRETARIA (PC 16:9 — Tutorial_Assembleias_IBJP_Desktop_16x9.mp4)
+--------------------------------------------------------------------
+Título sugerido:
+Sistema Digital de Assembleias e Atas IBJP — Passo a Passo Completo (Telão, Mesário e PDF SHA-256)
+
+Mensagem pronta para WhatsApp (Diretoria / Secretaria / Diáconos):
+Graça e paz, irmãos!
+Preparei este vídeo rápido (2 min) mostrando na prática o novo sistema de Assembleias e Atas da IBJP:
+• Telão 16:9 ao vivo com QR Code, quórum e gráficos
+• Controle de pautas abertas e voto secreto (sigilo absoluto)
+• Modo Mesário para atender idosos e irmãos sem celular
+• Rascunho automático da Ata no padrão da IBJP + PDF com Hash SHA-256 pronto para Gov.br e Cartório
+• Perfis e configurações 100% editáveis com custo zero mensal
+
+Acesse o painel: https://ibjp-ata.github.io/admin/
+Telão 16:9: https://ibjp-ata.github.io/telao/
+
+Abraço fraterno, Pr. Rogerinho Ramos!
+
+--------------------------------------------------------------------
+2) VÍDEO PARA A MEMBRESIA (CELULAR 9:16 — Tutorial_Membro_Celular_9x16.mp4)
+--------------------------------------------------------------------
+Mensagem pronta para WhatsApp (Grupo Oficial da Igreja):
+Graça e paz, amada igreja!
+Neste vídeo de 1 minutinho mostro como vai ser simples confirmar presença e votar nas nossas assembleias direto pelo celular:
+1) Aponte a câmera para o QR Code no telão (ou clique no link enviado aqui no grupo)
+2) Informe seu CPF e data de nascimento (não precisa baixar nada!)
+3) Confirme presença e vote com recibo na hora e sigilo total nas votações secretas
+4) Quem estiver sem celular ou preferir ajuda será atendido na hora pela secretaria no Modo Mesário!
+
+Link oficial: https://ibjp-ata.github.io/
+
+Abraço fraterno, Pr. Rogerinho Ramos!

@@ -1,0 +1,125 @@
+{
+  "brandName": "Assembleias IBJP · Sistema de Atas",
+  "presenterName": "Pr. Rogerinho Ramos",
+  "mode": "desktop",
+  "outputDir": "./saida-desktop-16x9",
+  "outputFileName": "Tutorial_Assembleias_IBJP_Desktop_16x9.mp4",
+  "introVideo": "",
+  "outroVideo": "",
+  "pipSide": "right",
+  "palette": {
+    "accent": "#8B1E1A",
+    "accent2": "#DF5A2B"
+  },
+  "hideSelectors": [
+    "#boxDemoAdmin",
+    "#boxDemoLocal"
+  ],
+  "scenes": [
+    {
+      "id": "cena_01_telao_ao_vivo",
+      "pill": "1 · Telão 16:9 ao Vivo",
+      "titleHtml": "Presença e Votação <strong>em Tempo Real</strong>",
+      "subtitle": "ibjp-ata.github.io/telao/",
+      "url": "http://127.0.0.1:3044/telao/?pin=291405",
+      "waitMs": 1400,
+      "voiceText": "Graça e paz, pessoal! Hoje eu quero mostrar na prática o novo sistema digital de Assembleias e Atas da IBJP. Olha só o Telão ao vivo: o código QR aparece gigante no projetor com o código da sessão, o quórum sobe na hora e os gráficos da votação atualizam ao vivo, sempre respeitando o sigilo no voto secreto.",
+      "actions": [
+        { "type": "wait", "ms": 700, "frames": 6 },
+        { "type": "clickSelector", "selector": "button[data-mode=\"qr\"]", "waitMs": 650, "holdFrames": 7 },
+        { "type": "clickSelector", "selector": "button[data-mode=\"voto\"]", "waitMs": 650, "holdFrames": 7 },
+        { "type": "clickSelector", "selector": "button[data-mode=\"combinado\"]", "waitMs": 600, "holdFrames": 7 }
+      ],
+      "captions": [
+        { "s": 0.02, "e": 0.35, "text": "Novo sistema digital de <strong>Assembleias e Atas da IBJP</strong>" },
+        { "s": 0.37, "e": 0.70, "text": "<strong>Telão 16:9 ao vivo</strong> com QR Code, PIN da sessão e quórum" },
+        { "s": 0.72, "e": 0.97, "text": "Gráficos em tempo real com <strong>sigilo absoluto</strong> no voto secreto" }
+      ]
+    },
+    {
+      "id": "cena_02_painel_pautas",
+      "pill": "2 · Painel da Secretaria",
+      "titleHtml": "Ordem do Dia e <strong>Votações Controladas</strong>",
+      "subtitle": "ibjp-ata.github.io/admin/",
+      "url": "http://127.0.0.1:3044/admin/",
+      "waitMs": 1100,
+      "voiceText": "Agora olha o Painel da Secretaria no computador. Você entra com login e senha criptografados, acompanha o quórum calculado conforme o nosso Estatuto e controla cada pauta da ordem do dia em um clique: abre a votação, encerra, e acompanha a apuração, tanto em voto aberto quanto em escrutínio secreto.",
+      "actions": [
+        { "type": "eval", "code": "if(document.querySelector('#inpLogin')){ window.__svf.setInput(document.querySelector('#inpLogin'), 'admin'); window.__svf.setInput(document.querySelector('#inpPass'), 'ibjp2026'); }", "waitMs": 250, "holdFrames": 3 },
+        { "type": "clickSelector", "selector": "#btnLogin", "waitMs": 1200, "holdFrames": 5 },
+        { "type": "scroll", "deltaY": 280, "steps": 6 },
+        { "type": "scroll", "deltaY": 280, "steps": 6 },
+        { "type": "wait", "ms": 600, "frames": 6 }
+      ],
+      "captions": [
+        { "s": 0.02, "e": 0.34, "text": "Painel protegido com <strong>senhas criptografadas</strong> e auditoria" },
+        { "s": 0.36, "e": 0.70, "text": "Quórum calculado automaticamente conforme o <strong>Estatuto da IBJP</strong>" },
+        { "s": 0.72, "e": 0.97, "text": "Abra e encerre pautas <strong>abertas ou secretas</strong> em 1 clique" }
+      ]
+    },
+    {
+      "id": "cena_03_modo_mesario",
+      "pill": "3 · Inclusão Presencial",
+      "titleHtml": "Modo Mesário para <strong>Idosos e Sem Celular</strong>",
+      "subtitle": "Apoio rápido na mesa da secretaria",
+      "url": "http://127.0.0.1:3044/admin/",
+      "waitMs": 1100,
+      "voiceText": "E pensando em quem é idoso ou está sem celular na hora da assembleia, criamos o Modo Mesário. A equipe da secretaria busca o nome do membro em segundos, confirma a presença com um clique e registra o voto assistido, gravando o mesário responsável na auditoria sem jamais quebrar o sigilo do voto secreto.",
+      "actions": [
+        { "type": "eval", "code": "if(document.querySelector('#secLogin') && document.querySelector('#secLogin').style.display!=='none'){ document.querySelector('#inpLogin').value='admin'; document.querySelector('#inpPass').value='ibjp2026'; document.querySelector('#btnLogin').click(); }", "waitMs": 1000, "holdFrames": 3 },
+        { "type": "clickSelector", "selector": ".sb-item[data-tab=\"mesario\"]", "waitMs": 700, "holdFrames": 5 },
+        { "type": "typeSelector", "selector": "#inpBuscaMesario", "text": "José Roberto", "waitMs": 500, "holdFrames": 5 },
+        { "type": "clickSelector", "selector": "[data-mes-pres=\"mem-4\"]", "waitMs": 850, "holdFrames": 7 },
+        { "type": "eval", "code": "window.__svf.setInput(document.querySelector('#inpBuscaMesario'), '');", "waitMs": 450, "holdFrames": 5 }
+      ],
+      "captions": [
+        { "s": 0.02, "e": 0.35, "text": "<strong>Modo Mesário</strong>: ninguém fica de fora por estar sem celular" },
+        { "s": 0.37, "e": 0.70, "text": "Busca rápida por nome ou CPF e <strong>presença em 1 clique</strong>" },
+        { "s": 0.72, "e": 0.97, "text": "Trilha do mesário na auditoria com <strong>sigilo preservado</strong>" }
+      ]
+    },
+    {
+      "id": "cena_04_ata_pdf_sha256",
+      "pill": "4 · Validade Jurídica",
+      "titleHtml": "Ata Padrão IBJP e <strong>PDF com Hash SHA-256</strong>",
+      "subtitle": "Pronto para Gov.br e Cartório",
+      "url": "http://127.0.0.1:3044/admin/",
+      "waitMs": 1100,
+      "voiceText": "Ao final da sessão, olha a economia de tempo na aba de Ata e PDF! Em um clique o sistema monta o rascunho no padrão histórico da nossa igreja, em texto corrido com datas, horários e valores financeiros por extenso. Depois gera o PDF oficial com papel timbrado, anexos de presença e votação, e o código Hash SHA 256 no rodapé, pronto para assinatura no Gov ponto br e registro em cartório.",
+      "actions": [
+        { "type": "eval", "code": "if(document.querySelector('#secLogin') && document.querySelector('#secLogin').style.display!=='none'){ document.querySelector('#inpLogin').value='admin'; document.querySelector('#inpPass').value='ibjp2026'; document.querySelector('#btnLogin').click(); }", "waitMs": 1000, "holdFrames": 2 },
+        { "type": "clickSelector", "selector": ".sb-item[data-tab=\"ata\"]", "waitMs": 650, "holdFrames": 4 },
+        { "type": "clickSelector", "selector": "#btnGerarRascunho", "waitMs": 850, "holdFrames": 6 },
+        { "type": "clickSelector", "selector": "#btnEmitirPdf", "waitMs": 950, "holdFrames": 6 },
+        { "type": "scroll", "deltaY": 380, "steps": 7 },
+        { "type": "scroll", "deltaY": 360, "steps": 7 }
+      ],
+      "captions": [
+        { "s": 0.02, "e": 0.34, "text": "<strong>Rascunho automático da Ata</strong> no padrão histórico da IBJP" },
+        { "s": 0.36, "e": 0.70, "text": "Valores financeiros, datas e horários <strong>por extenso</strong> em 1 clique" },
+        { "s": 0.72, "e": 0.98, "text": "<strong>PDF com Hash SHA-256</strong> pronto para Gov.br e Cartório" }
+      ]
+    },
+    {
+      "id": "cena_05_config_perfis",
+      "pill": "5 · Tudo Configurável",
+      "titleHtml": "Papel Timbrado, <strong>Perfis e Custo Zero</strong>",
+      "subtitle": "ibjp-ata.github.io",
+      "url": "http://127.0.0.1:3044/admin/",
+      "waitMs": 1100,
+      "voiceText": "E para fechar: tudo no sistema é configurável pela própria secretaria. Você escolhe entre papel timbrado com o logo da igreja ou texto puro cartorário, edita os cargos da diretoria e cria perfis personalizados com permissões sob medida. Tudo rodando com custo zero mensal e total transparência para a igreja. Abraço fraterno, Pastor Rogerinho Ramos!",
+      "actions": [
+        { "type": "eval", "code": "if(document.querySelector('#secLogin') && document.querySelector('#secLogin').style.display!=='none'){ document.querySelector('#inpLogin').value='admin'; document.querySelector('#inpPass').value='ibjp2026'; document.querySelector('#btnLogin').click(); }", "waitMs": 1000, "holdFrames": 2 },
+        { "type": "clickSelector", "selector": ".sb-item[data-tab=\"config\"]", "waitMs": 700, "holdFrames": 5 },
+        { "type": "scroll", "deltaY": 420, "steps": 6 },
+        { "type": "scroll", "deltaY": 520, "steps": 7 },
+        { "type": "scroll", "deltaY": 520, "steps": 7 }
+      ],
+      "captions": [
+        { "s": 0.02, "e": 0.36, "text": "<strong>100% configurável</strong>: papel timbrado, logo, diretoria e textos" },
+        { "s": 0.38, "e": 0.72, "text": "<strong>Perfis personalizados</strong> e proteção da cota gratuita de e-mail" },
+        { "s": 0.74, "e": 0.98, "text": "Custo zero mensal · <strong>Pr. Rogerinho Ramos</strong>" }
+      ]
+    }
+  ]
+}

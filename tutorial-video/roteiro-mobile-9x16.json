@@ -1,0 +1,77 @@
+{
+  "brandName": "Assembleias IBJP · No Celular",
+  "presenterName": "Pr. Rogerinho Ramos",
+  "mode": "mobile",
+  "outputDir": "./saida-mobile-9x16",
+  "outputFileName": "Tutorial_Membro_Celular_9x16.mp4",
+  "introVideo": "",
+  "outroVideo": "",
+  "pipSide": "left",
+  "palette": {
+    "accent": "#8B1E1A",
+    "accent2": "#DF5A2B"
+  },
+  "hideSelectors": [
+    "#boxDemoLocal"
+  ],
+  "scenes": [
+    {
+      "id": "mob_01_acesso_qr",
+      "pill": "Passo 1 · No Celular",
+      "titleHtml": "Escaneou o QR Code, <strong>Já Entrou</strong>",
+      "subtitle": "ibjp-ata.github.io",
+      "url": "http://127.0.0.1:3044/?pin=291405",
+      "waitMs": 1300,
+      "voiceText": "Olha só como é fácil participar da assembleia da IBJP pelo celular! Sem precisar baixar nada na loja, você aponta a câmera para o código QR no telão ou clica no link do WhatsApp. O código da sessão já vem preenchido: é só digitar o seu CPF, a data de nascimento e tocar em validar acesso.",
+      "actions": [
+        { "type": "typeSelector", "selector": "#inpCpf", "text": "39053344705", "waitMs": 450, "holdFrames": 5 },
+        { "type": "eval", "code": "window.__svf.setInput(document.querySelector('#inpNasc'), '1988-07-19');", "waitMs": 400, "holdFrames": 5 },
+        { "type": "clickSelector", "selector": "#btnEntrarMembro", "waitMs": 1000, "holdFrames": 6 }
+      ],
+      "captions": [
+        { "s": 0.02, "e": 0.45, "text": "Sem baixar nada: aponte a câmera para o <strong>QR Code no telão</strong>" },
+        { "s": 0.47, "e": 0.96, "text": "Digite seu <strong>CPF e data de nascimento</strong> e valide em segundos" }
+      ]
+    },
+    {
+      "id": "mob_02_presenca_voto",
+      "pill": "Passo 2 · Presença e Voto",
+      "titleHtml": "Presença Auditável e <strong>Voto Secreto</strong>",
+      "subtitle": "Sigilo absoluto garantido",
+      "url": "http://127.0.0.1:3044/?pin=291405",
+      "waitMs": 1100,
+      "voiceText": "Entrou no aplicativo, basta tocar no botão verde para confirmar sua presença no quórum oficial com horário de Brasília. Logo abaixo aparecem as pautas abertas: você toca na opção escolhida, confere na tela de confirmação e pronto! Seu voto é computado com recibo na hora e sigilo total nas votações secretas.",
+      "actions": [
+        { "type": "eval", "code": "if(document.querySelector('#secLoginMembro') && document.querySelector('#secLoginMembro').style.display!=='none'){ window.__svf.setInput(document.querySelector('#inpCpf'), '390.533.447-05'); window.__svf.setInput(document.querySelector('#inpNasc'), '1988-07-19'); document.querySelector('#btnEntrarMembro').click(); }", "waitMs": 1200, "holdFrames": 3 },
+        { "type": "eval", "code": "if(document.querySelector('#chkGeo')) document.querySelector('#chkGeo').checked = false;", "waitMs": 200, "holdFrames": 2 },
+        { "type": "clickSelector", "selector": "#btnConfirmarPresenca", "waitMs": 2800, "holdFrames": 6 },
+        { "type": "scroll", "deltaY": 380, "steps": 6 },
+        { "type": "clickSelector", "selector": "[data-vote-pauta=\"pau-291-3\"][data-vote-idx=\"0\"]", "waitMs": 800, "holdFrames": 6 },
+        { "type": "clickSelector", "selector": "#mvConfirmar", "waitMs": 1200, "holdFrames": 7 }
+      ],
+      "captions": [
+        { "s": 0.02, "e": 0.46, "text": "Toque no botão verde para <strong>confirmar presença</strong> no quórum" },
+        { "s": 0.48, "e": 0.96, "text": "Escolha sua opção, confirme e receba o <strong>recibo com sigilo</strong>" }
+      ]
+    },
+    {
+      "id": "mob_03_transparencia_mesario",
+      "pill": "Passo 3 · Transparência",
+      "titleHtml": "Apuração ao Vivo e <strong>Modo Mesário</strong>",
+      "subtitle": "Simples, rápido e seguro",
+      "url": "http://127.0.0.1:3044/?pin=291405",
+      "waitMs": 1000,
+      "voiceText": "Você acompanha a apuração atualizada ali mesmo no celular e no telão do templo. E se algum irmão estiver sem celular ou preferir ajuda, é só procurar a mesa da secretaria no Modo Mesário. Simples, seguro e transparente para toda a igreja. Abraço fraterno, Pastor Rogerinho Ramos!",
+      "actions": [
+        { "type": "eval", "code": "if(document.querySelector('#secLoginMembro') && document.querySelector('#secLoginMembro').style.display!=='none'){ window.__svf.setInput(document.querySelector('#inpCpf'), '390.533.447-05'); window.__svf.setInput(document.querySelector('#inpNasc'), '1988-07-19'); document.querySelector('#btnEntrarMembro').click(); }", "waitMs": 950, "holdFrames": 3 },
+        { "type": "scroll", "deltaY": 360, "steps": 5 },
+        { "type": "scroll", "deltaY": 280, "steps": 5 },
+        { "type": "wait", "ms": 600, "frames": 6 }
+      ],
+      "captions": [
+        { "s": 0.02, "e": 0.48, "text": "<strong>Apuração em tempo real</strong> no celular e no telão do templo" },
+        { "s": 0.50, "e": 0.97, "text": "Sem celular? Conte com o <strong>Modo Mesário</strong> · Pr. Rogerinho Ramos" }
+      ]
+    }
+  ]
+}
