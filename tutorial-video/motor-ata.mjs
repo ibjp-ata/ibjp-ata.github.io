@@ -222,6 +222,7 @@ class CdpClient {
     await sleep(140);
     const shot = await this.send('Page.captureScreenshot', { format: 'png', omitBackground: true });
     fs.writeFileSync(outPath, Buffer.from(shot.data, 'base64'));
+    await this.send('Emulation.setDefaultBackgroundColorOverride', {});
   }
   close() { try { this.ws.close(); } catch {} }
 }
@@ -337,9 +338,12 @@ async function captureActionFrames(cdp, actions, hideSelectors, framesDir, viewp
     await snap(1);
   };
 
-  await cdp.evalJs(CURSOR_HELPER_JS);
-  if (hideSelectors?.length) await cdp.evalJs(`window.__svf && window.__svf.hide(${JSON.stringify(hideSelectors)})`);
-  await snap(3);
+  const startsWithGoto = Array.isArray(actions) && actions.length > 0 && actions[0].type === 'goto';
+  if (!startsWithGoto) {
+    await cdp.evalJs(CURSOR_HELPER_JS);
+    if (hideSelectors?.length) await cdp.evalJs(`window.__svf && window.__svf.hide(${JSON.stringify(hideSelectors)})`);
+    await snap(3);
+  }
 
   for (const act of actions || []) {
     if (act.type === 'goto') {
@@ -753,15 +757,37 @@ async function main() {
       }
 
       const sceneMp4 = path.join(workDir, `scene_${key}.mp4`);
+      // Abertura com foto maior e centralizada (centerPresenter: true) sem duplicar o PiP no canto!
+      let scenePip = pipPng;
+      let scenePipPos = pipPos;
+      let sceneWavePos = wavePos;
+      if (sc.centerPresenter && photoUri) {
+        const bigW = isMobile ? 460 : 440;
+        const bigH = isMobile ? 510 : 480;
+        const bigPipPng = path.join(workDir, `pip_center_${key}.png`);
+        const bigHtml = `<!doctype html><html><head><meta charset="utf-8"><style>
+          *{box-sizing:border-box;margin:0;padding:0}
+          html,body{width:${bigW}px;height:${bigH}px;background:transparent;font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden}
+          .wrap{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+          .ring{width:${isMobile ? 350 : 320}px;height:${isMobile ? 350 : 320}px;border-radius:50%;padding:7px;background:linear-gradient(135deg,${accent},${accent2});box-shadow:0 22px 54px rgba(0,0,0,0.65)}
+          .ring img{width:100%;height:100%;object-fit:cover;object-position:center 16%;border-radius:50%;display:block;border:4px solid #020617}
+          .tag{padding:12px 26px;border-radius:16px;background:rgba(2,6,23,0.92);border:1.5px solid ${accent};box-shadow:0 12px 30px rgba(0,0,0,0.55);color:#f8fafc;font-size:24px;font-weight:800;display:flex;align-items:center;gap:10px}
+          .dot{width:11px;height:11px;border-radius:50%;background:${accent2};box-shadow:0 0 12px ${accent2}}
+        </style></head><body><div class="wrap"><div class="ring"><img src="${photoUri}"/></div><div class="tag"><span class="dot"></span>${presenterName}</div></div></body></html>`;
+        await cdp.renderTransparentPng(bigHtml, bigW, bigH, bigPipPng);
+        scenePip = bigPipPng;
+        scenePipPos = { x: Math.round((W - bigW) / 2), y: Math.round((H - bigH) / 2) - (isMobile ? 40 : 20) };
+        sceneWavePos = { x: Math.round((W - 188) / 2), y: scenePipPos.y + bigH + 6 };
+      }
       composeScene({
         bgPng,
         liveMp4,
         liveRect,
         wavPath,
         dur: sceneDur,
-        pipPng,
-        pipPos,
-        wavePos,
+        pipPng: scenePip,
+        pipPos: scenePipPos,
+        wavePos: sceneWavePos,
         waveColor: accent2,
         captions: capList,
         capPos: { x: capSize.x, y: capSize.y },

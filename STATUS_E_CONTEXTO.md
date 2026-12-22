@@ -53,7 +53,8 @@
 6. **Dinâmica Ao Vivo na Mesa + Modo Teste (16:9 · 1m42s):** https://youtu.be/Woc-G20_Dds
 
 *Mensagens prontas por público para WhatsApp:* `tutorial-video/MENSAGENS_WHATSAPP_PRONTAS.txt`  
-*Calibração de voz clonada aprovada:* `atempo=1.05` (via `studio-voz-fundador`).
+*Calibração de voz clonada aprovada:* `atempo=1.05` (via `studio-voz-fundador`).  
+*Padrão visual para próximos vídeos (já corrigido em `tutorial-video/motor-ata.mjs`):* nunca capturar frames antes do `goto` (evita foto duplicada na tela preta de abertura) e usar `centerPresenter: true` na cena inicial de abertura para exibir **uma única foto maior e centralizada** do apresentador durante a fala inicial!
 
 ---
 
