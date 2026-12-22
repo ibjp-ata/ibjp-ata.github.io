@@ -14,7 +14,7 @@
  *  5. Tudo Configurável: identidade, papel timbrado, logo, diretoria (7 cargos), regras do Estatuto e textos-base da Ata.
  */
 
-const VERSAO_GAS = '1.2.1';
+const VERSAO_GAS = '1.3.0';
 const TZ_BRASILIA = 'America/Sao_Paulo';
 const HASH_ITER = 2000;
 const LOCK_TIMEOUT_MS = 25000;
@@ -31,7 +31,7 @@ const ABAS = {
   membros: ['id', 'nome_completo', 'cpf', 'cpf_ult4', 'telefone_whatsapp', 'email', 'data_nascimento', 'status_ativo', 'cargo_igreja', 'perfil', 'updated_at'],
   perfis: ['id', 'nome', 'descricao', 'sistema', 'perms_json'],
   usuarios_admin: ['id', 'membro_id', 'nome', 'email', 'login', 'perfil', 'ativo', 'must_change_password', 'last_login_at', 'password_updated_at', 'password_hash'],
-  assembleias: ['id', 'numero_ata', 'tipo', 'titulo', 'data_assembleia', 'hora_1a_chamada', 'hora_2a_chamada', 'hora_encerramento', 'modalidade', 'modo_validacao', 'local_endereco', 'presidente_nome', 'presidente_cargo', 'secretario_nome', 'secretario_cargo', 'hino_abertura', 'oracao_abertura', 'oracao_encerramento', 'token_qrcode', 'codigo_sessao_pin', 'status', 'quorum_total', 'ata_texto_final', 'hash_conteudo_sha256', 'hash_pdf_sha256', 'pdf_drive_file_id', 'pdf_url', 'apreciacao_aberta', 'apreciacao_prazo', 'apreciacao_resumo', 'apreciacao_publicada_em', 'created_at', 'updated_at'],
+  assembleias: ['id', 'numero_ata', 'tipo', 'titulo', 'data_assembleia', 'hora_1a_chamada', 'hora_2a_chamada', 'hora_encerramento', 'modalidade', 'modo_validacao', 'local_endereco', 'presidente_nome', 'presidente_cargo', 'secretario_nome', 'secretario_cargo', 'hino_abertura', 'oracao_abertura', 'oracao_encerramento', 'token_qrcode', 'codigo_sessao_pin', 'status', 'quorum_total', 'ata_texto_final', 'hash_conteudo_sha256', 'hash_pdf_sha256', 'pdf_drive_file_id', 'pdf_url', 'apreciacao_aberta', 'apreciacao_prazo', 'apreciacao_resumo', 'apreciacao_publicada_em', 'ata_travada', 'ata_status_assinatura', 'pdf_assinado_sec_url', 'pdf_assinado_final_url', 'pdf_cartorio_url', 'ata_aprovada_em', 'created_at', 'updated_at'],
   presencas: ['id', 'assembleia_id', 'membro_id', 'membro_nome', 'cpf_mascarado', 'metodo_validacao', 'timestamp_brasilia', 'ip_address', 'user_agent', 'latitude', 'longitude', 'registrado_por_mesario_id', 'mesario_nome'],
   pautas: ['id', 'assembleia_id', 'ordem', 'categoria', 'titulo', 'descricao', 'dados_estruturados_json', 'tipo_voto', 'regra_aprovacao', 'somente_maiores_18', 'opcoes_json', 'status', 'resultado_resumo', 'aberta_em', 'encerrada_em'],
   votos: ['id', 'assembleia_id', 'pauta_id', 'opcao_escolhida', 'timestamp_brasilia', 'token_controle_unico', 'via_mesario', 'votante_nominal'],
@@ -97,6 +97,8 @@ function onOpen() {
     .addItem('2. Criar / resetar Admin inicial (admin / ibjp2026)', 'criarAdminInicialPrompt')
     .addSeparator()
     .addItem('3. Verificar cota diária de e-mail (Gmail)', 'mostrarCotaEmail')
+    .addItem('4. Criar pastas no Drive + Backup da Planilha agora', 'executarBackupPlanilhaMenu')
+    .addItem('5. Ativar Backup Mensal Automático (todo dia 1º)', 'ativarGatilhoBackupMensal')
     .addToUi();
 }
 
@@ -339,6 +341,18 @@ function doPost(e) {
     if (action === 'extrair_financeiro_ia') {
       if (!temPermissao_(sess, 'gerir_assembleias')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Importar Financeiro).' });
       return jsonResp_(extrairFinanceiroComGemini_(payload));
+    }
+    if (action === 'upload_pdf_assinado') {
+      if (!temPermissao_(sess, 'gerir_ata_pdf')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Arquivar PDF Assinado).' });
+      return jsonResp_(withScriptLock_(function () { return uploadPdfAssinadoLocked_(sess, payload); }));
+    }
+    if (action === 'destravar_ata') {
+      if (!temPermissao_(sess, 'gerir_config') && sess.perfil !== 'admin') return jsonResp_({ ok: false, error: 'Apenas Administrador ou perfil com Configurações pode destravar uma ata assinada.' });
+      return jsonResp_(withScriptLock_(function () { return destravarAtaLocked_(sess, payload); }));
+    }
+    if (action === 'executar_backup_drive') {
+      if (!temPermissao_(sess, 'gerir_config') && sess.perfil !== 'admin') return jsonResp_({ ok: false, error: 'Permissão insuficiente (Backup Drive).' });
+      return jsonResp_(executarBackupPlanilhaDrive_(sess, false));
     }
 
     return jsonResp_({ ok: false, error: 'Ação POST desconhecida: ' + action });
@@ -890,6 +904,9 @@ function salvarAssembleiaLocked_(sess, payload) {
   const id = String(payload.id || '').trim();
   const idx = id ? lista.findIndex(function (a) { return a.id === id; }) : -1;
   const prev = idx >= 0 ? lista[idx] : {};
+  if (idx >= 0 && bool_(prev.ata_travada) && payload.ata_texto_final !== undefined && String(payload.ata_texto_final) !== String(prev.ata_texto_final || '')) {
+    return { ok: false, error: 'Esta Ata está TRAVADA (já aprovada e assinada no Gov.br). Para qualquer correção excepcional, um Administrador deve destravá-la com registro em Auditoria.' };
+  }
   const numAta = Number(payload.numero_ata || prev.numero_ata || cfg.proximoNumeroAta || 291);
 
   const obj = {
@@ -920,6 +937,16 @@ function salvarAssembleiaLocked_(sess, payload) {
     hash_pdf_sha256: String(prev.hash_pdf_sha256 || ''),
     pdf_drive_file_id: String(prev.pdf_drive_file_id || ''),
     pdf_url: String(prev.pdf_url || ''),
+    apreciacao_aberta: bool_(prev.apreciacao_aberta),
+    apreciacao_prazo: String(prev.apreciacao_prazo || ''),
+    apreciacao_resumo: String(prev.apreciacao_resumo || ''),
+    apreciacao_publicada_em: String(prev.apreciacao_publicada_em || ''),
+    ata_travada: bool_(prev.ata_travada),
+    ata_status_assinatura: String(prev.ata_status_assinatura || ''),
+    pdf_assinado_sec_url: String(prev.pdf_assinado_sec_url || ''),
+    pdf_assinado_final_url: String(prev.pdf_assinado_final_url || ''),
+    pdf_cartorio_url: String(prev.pdf_cartorio_url || ''),
+    ata_aprovada_em: String(prev.ata_aprovada_em || ''),
     created_at: prev.created_at || agoraBrasiliaISO_(),
     updated_at: agoraBrasiliaISO_()
   };
@@ -1376,6 +1403,10 @@ function gerarPdfAtaLocked_(sess, payload) {
   if (idx < 0) return { ok: false, error: 'Assembleia não encontrada.' };
 
   const asm = assembleias[idx];
+  if (bool_(asm.ata_travada)) {
+    return { ok: false, error: 'Esta Ata está TRAVADA (aprovada e assinada no Gov.br). Não é possível sobrescrever o PDF oficial.' };
+  }
+  const modoEmissao = payload.modo_emissao === 'rascunho' ? 'rascunho' : 'oficial';
   const textoFinal = String(payload.ata_texto_final || asm.ata_texto_final || gerarRascunhoAta_(asm.id).texto || '').trim();
   const presencas = lerTabela_('presencas').filter(function (p) { return p.assembleia_id === asm.id; });
   const pautas = lerTabela_('pautas').filter(function (p) { return p.assembleia_id === asm.id; }).sort(function (a, b) { return Number(a.ordem || 0) - Number(b.ordem || 0); });
@@ -1405,7 +1436,8 @@ function gerarPdfAtaLocked_(sess, payload) {
   const hashConteudo = sha256Hex_(canonico);
 
   // 2. Criação do Documento Google Docs (Papel Timbrado OU Texto Puro Cartorário configurável)
-  const nomeArq = 'ATA_' + asm.numero_ata + '_' + (cfg.shortName || 'IBJP') + '_' + String(asm.data_assembleia || '').slice(0, 10);
+  const sufixoArq = modoEmissao === 'rascunho' ? '_RASCUNHO' : '_OFICIAL';
+  const nomeArq = 'ATA_' + asm.numero_ata + '_' + (cfg.shortName || 'IBJP') + '_' + String(asm.data_assembleia || '').slice(0, 10) + sufixoArq;
   const doc = DocumentApp.create(nomeArq);
   const body = doc.getBody();
   body.setMarginTop(54).setMarginBottom(54).setMarginLeft(60).setMarginRight(60);
@@ -1522,8 +1554,9 @@ function gerarPdfAtaLocked_(sess, payload) {
   const pdfBlob = docFile.getAs('application/pdf').setName(nomeArq + '.pdf');
   const hashPdfBinario = bytesToHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, pdfBlob.getBytes()));
 
-  const folder = obterPastaDriveAtas_();
-  const pdfFile = folder.createFile(pdfBlob);
+  const anoPasta = String(asm.data_assembleia || hojeBrasiliaISO_()).slice(0, 4);
+  const pastas = obterOuCriarPastasDrive_(anoPasta);
+  const pdfFile = pastas.pdfsSistema.createFile(pdfBlob);
   docFile.setTrashed(true); // remove doc temporário deixando o Drive limpo
 
   asm.ata_texto_final = textoFinal;
@@ -1531,20 +1564,30 @@ function gerarPdfAtaLocked_(sess, payload) {
   asm.hash_pdf_sha256 = hashPdfBinario;
   asm.pdf_drive_file_id = pdfFile.getId();
   asm.pdf_url = pdfFile.getUrl();
+  if (!asm.ata_status_assinatura) asm.ata_status_assinatura = 'pdf_emitido';
   asm.updated_at = geradoEm;
   escreverTabela_('assembleias', assembleias);
 
-  registrarAuditoria_(sess.nome, sess.perfil, 'pdf', 'GERAR_PDF_ATA', 'Ata ' + asm.numero_ata, 'ok', 'SHA-256 Conteúdo: ' + hashConteudo.slice(0, 16) + '...', '');
+  registrarAuditoria_(sess.nome, sess.perfil, 'pdf', 'GERAR_PDF_ATA', 'Ata ' + asm.numero_ata, 'ok', 'Modo: ' + modoEmissao + ' · SHA-256: ' + hashConteudo.slice(0, 16) + '...', '');
   invalidarCachePublico_();
 
   return {
     ok: true,
+    modo_emissao: modoEmissao,
+    file_name: nomeArq + '.pdf',
     pdf_url: pdfFile.getUrl(),
+    pdf_download_url: 'https://drive.google.com/uc?export=download&id=' + pdfFile.getId(),
     pdf_drive_file_id: pdfFile.getId(),
+    drive_folder_url: pastas.raiz.getUrl(),
     hash_conteudo_sha256: hashConteudo,
     hash_pdf_sha256: hashPdfBinario,
     gerado_em_brasilia: geradoEm
   };
+}
+
+function obterOuCriarSubpasta_(parent, nome) {
+  const it = parent.getFoldersByName(nome);
+  return it.hasNext() ? it.next() : parent.createFolder(nome);
 }
 
 function obterPastaDriveAtas_() {
@@ -1553,10 +1596,176 @@ function obterPastaDriveAtas_() {
   if (savedId) {
     try { return DriveApp.getFolderById(savedId); } catch (e) {}
   }
-  const it = DriveApp.getFoldersByName('IBJP - Atas e Relatórios de Assembleias');
-  const folder = it.hasNext() ? it.next() : DriveApp.createFolder('IBJP - Atas e Relatórios de Assembleias');
+  const it = DriveApp.getFoldersByName('Atas Oficiais IBJP');
+  const folder = it.hasNext() ? it.next() : DriveApp.createFolder('Atas Oficiais IBJP');
   props.setProperty(PROP_KEY_DRIVE_FOLDER, folder.getId());
   return folder;
+}
+
+function obterOuCriarPastasDrive_(anoOpt) {
+  const ano = String(anoOpt || hojeBrasiliaISO_().slice(0, 4)).replace(/\D+/g, '').slice(0, 4) || '2026';
+  const raiz = obterPastaDriveAtas_();
+  const pastaAno = obterOuCriarSubpasta_(raiz, ano);
+  const pdfsSistema = obterOuCriarSubpasta_(pastaAno, '01_PDFs_Gerados_Sistema');
+  const assinadasGov = obterOuCriarSubpasta_(pastaAno, '02_Atas_Assinadas_GovBr');
+  const cartorio = obterOuCriarSubpasta_(pastaAno, '03_Registradas_Cartorio');
+  const backupPlanilha = obterOuCriarSubpasta_(raiz, 'Backup_Planilha_Anual');
+
+  // Compartilha pasta raiz em modo Somente Leitura com e-mails de backup configurados (se ativado)
+  try {
+    const cfg = lerConfig_();
+    const bk = cfg.backup || {};
+    if (bk.compartilharDriveLeitura !== false && bk.emailsBackup) {
+      const emails = String(bk.emailsBackup).split(/[,;\s]+/).map(function (e) { return e.trim().toLowerCase(); }).filter(function (e) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e); });
+      const viewers = raiz.getViewers().map(function (u) { return String(u.getEmail() || '').toLowerCase(); });
+      emails.forEach(function (em) {
+        if (viewers.indexOf(em) === -1) {
+          try { raiz.addViewer(em); } catch (e) {}
+        }
+      });
+    }
+  } catch (e) {}
+
+  return { raiz: raiz, pastaAno: pastaAno, pdfsSistema: pdfsSistema, assinadasGov: assinadasGov, cartorio: cartorio, backupPlanilha: backupPlanilha };
+}
+
+// ── FLUXO GUIADO DE ASSINATURA GOV.BR + TRAVA IMUTÁVEL + BACKUP E-MAIL ───────
+function uploadPdfAssinadoLocked_(sess, payload) {
+  const assembleiaId = String(payload.assembleia_id || '');
+  const etapa = String(payload.etapa || 'final').toLowerCase(); // 'secretaria' | 'final' | 'cartorio'
+  const b64 = String(payload.file_base64 || '').replace(/^data:application\/pdf;base64,/i, '').trim();
+  if (!b64) return { ok: false, error: 'Selecione o arquivo PDF assinado.' };
+  if (b64.length > 20 * 1024 * 1024) return { ok: false, error: 'Arquivo PDF muito grande (máximo 15 MB).' };
+
+  const bytes = Utilities.base64Decode(b64);
+  if (bytes.length < 10 || String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== '%PDF') {
+    return { ok: false, error: 'O arquivo enviado não parece ser um PDF válido.' };
+  }
+
+  const assembleias = lerTabela_('assembleias');
+  const idx = assembleias.findIndex(function (a) { return a.id === assembleiaId; });
+  if (idx < 0) return { ok: false, error: 'Assembleia não encontrada.' };
+  const asm = assembleias[idx];
+  const cfg = lerConfig_();
+  const dataStr = String(asm.data_assembleia || hojeBrasiliaISO_()).slice(0, 10);
+  const ano = dataStr.slice(0, 4);
+  const pastas = obterOuCriarPastasDrive_(ano);
+
+  let nomePadrao = 'ATA_' + asm.numero_ata + '_' + dataStr + '_2_FINAL_ASSINADA_GOVBR.pdf';
+  let pastaDestino = pastas.assinadasGov;
+  if (etapa === 'secretaria') {
+    nomePadrao = 'ATA_' + asm.numero_ata + '_' + dataStr + '_1_ASSINADA_SECRETARIA.pdf';
+  } else if (etapa === 'cartorio') {
+    nomePadrao = 'ATA_' + asm.numero_ata + '_' + dataStr + '_3_CERTIDAO_CARTORIO_RCPJ.pdf';
+    pastaDestino = pastas.cartorio;
+  }
+
+  const blob = Utilities.newBlob(bytes, 'application/pdf', nomePadrao);
+  const file = pastaDestino.createFile(blob);
+  const fileUrl = file.getUrl();
+  const downloadUrl = 'https://drive.google.com/uc?export=download&id=' + file.getId();
+  const hashUpload = bytesToHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes));
+
+  if (etapa === 'secretaria') {
+    asm.pdf_assinado_sec_url = fileUrl;
+    if (!bool_(asm.ata_travada)) asm.ata_status_assinatura = 'assinada_secretaria';
+  } else if (etapa === 'final') {
+    asm.pdf_assinado_final_url = fileUrl;
+    asm.ata_travada = true;
+    asm.ata_status_assinatura = 'assinada_final';
+    asm.ata_aprovada_em = agoraBrasiliaISO_();
+    asm.apreciacao_aberta = false;
+  } else if (etapa === 'cartorio') {
+    asm.pdf_cartorio_url = fileUrl;
+    asm.ata_travada = true;
+    asm.ata_status_assinatura = 'registrada_cartorio';
+  }
+  asm.updated_at = agoraBrasiliaISO_();
+  escreverTabela_('assembleias', assembleias);
+
+  // Backup automático Cópia 2 por e-mail ao finalizar (etapa === 'final' ou 'cartorio')
+  let backupEnviados = 0;
+  if (etapa === 'final' || etapa === 'cartorio') {
+    const bk = cfg.backup || {};
+    const emails = String(bk.emailsBackup || '').split(/[,;\s]+/).map(function (e) { return e.trim(); }).filter(function (e) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e); });
+    if (emails.length && MailApp.getRemainingDailyQuota() > 3) {
+      const assunto = '[' + (cfg.shortName || 'IBJP') + '] Backup Oficial — Ata nº ' + asm.numero_ata + (etapa === 'cartorio' ? ' (Registrada em Cartório)' : ' (Assinada Gov.br)');
+      const corpo = 'Backup automático da Ata Oficial da ' + (cfg.churchName || 'IBJP') + '.\n\n'
+        + '• Ata nº: ' + asm.numero_ata + ' (' + asm.titulo + ')\n'
+        + '• Data da Assembleia: ' + dataStr + '\n'
+        + '• Arquivo padronizado: ' + nomePadrao + '\n'
+        + '• Hash SHA-256 do PDF Assinado: ' + hashUpload + '\n'
+        + '• Link no Google Drive Oficial: ' + fileUrl + '\n\n'
+        + 'O PDF assinado segue em anexo como Cópia 2 de segurança (verificável em https://validar.iti.gov.br).';
+      try {
+        GmailApp.sendEmail(emails.join(','), assunto, corpo, { attachments: [blob] });
+        backupEnviados = emails.length;
+      } catch (e) {}
+    }
+  }
+
+  registrarAuditoria_(sess.nome, sess.perfil, 'pdf', 'UPLOAD_PDF_' + etapa.toUpperCase(), 'Ata ' + asm.numero_ata, 'ok', nomePadrao + (backupEnviados ? (' · Backup enviado p/ ' + backupEnviados + ' e-mail(s)') : ''), '');
+  invalidarCachePublico_();
+
+  return {
+    ok: true,
+    etapa: etapa,
+    file_name: nomePadrao,
+    file_url: fileUrl,
+    download_url: downloadUrl,
+    hash_sha256: hashUpload,
+    ata_travada: bool_(asm.ata_travada),
+    backup_emails_enviados: backupEnviados,
+    drive_folder_url: pastas.raiz.getUrl()
+  };
+}
+
+function destravarAtaLocked_(sess, payload) {
+  const assembleiaId = String(payload.assembleia_id || '');
+  const motivo = String(payload.motivo || '').trim();
+  if (motivo.length < 5) return { ok: false, error: 'Informe um motivo objetivo para destravar a Ata (ficará registrado em Auditoria).' };
+  const assembleias = lerTabela_('assembleias');
+  const asm = assembleias.find(function (a) { return a.id === assembleiaId; });
+  if (!asm) return { ok: false, error: 'Assembleia não encontrada.' };
+  asm.ata_travada = false;
+  asm.updated_at = agoraBrasiliaISO_();
+  escreverTabela_('assembleias', assembleias);
+  registrarAuditoria_(sess.nome, sess.perfil, 'pdf', 'DESTRAVAR_ATA', 'Ata ' + asm.numero_ata, 'warn', 'Motivo: ' + motivo, '');
+  invalidarCachePublico_();
+  return { ok: true };
+}
+
+function executarBackupPlanilhaDrive_(sess, silencioso) {
+  const pastas = obterOuCriarPastasDrive_(hojeBrasiliaISO_().slice(0, 4));
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const stamp = Utilities.formatDate(new Date(), TZ_BRASILIA, 'yyyy-MM-dd_HHmm');
+  const nomeBackup = 'Backup_Planilha_Assembleias_IBJP_' + stamp;
+  const copia = DriveApp.getFileById(ss.getId()).makeCopy(nomeBackup, pastas.backupPlanilha);
+  registrarAuditoria_(sess ? sess.nome : 'Gatilho Automático', sess ? sess.perfil : 'sistema', 'backup', 'BACKUP_PLANILHA_DRIVE', nomeBackup, 'ok', 'Pasta: Atas Oficiais IBJP/Backup_Planilha_Anual', '');
+  if (!silencioso) {
+    try {
+      SpreadsheetApp.getUi().alert('Estrutura de pastas no Google Drive verificada e Backup da Planilha salvo!\n\nPasta raiz: Atas Oficiais IBJP\nArquivo: ' + nomeBackup + '\nLink: ' + pastas.raiz.getUrl());
+    } catch (e) {}
+  }
+  return { ok: true, backup_name: nomeBackup, backup_url: copia.getUrl(), drive_folder_url: pastas.raiz.getUrl() };
+}
+
+function executarBackupPlanilhaMenu() {
+  return executarBackupPlanilhaDrive_(null, false);
+}
+
+function executarBackupMensalPlanilha_() {
+  return executarBackupPlanilhaDrive_(null, true);
+}
+
+function ativarGatilhoBackupMensal() {
+  const existing = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'executarBackupMensalPlanilha_'; });
+  existing.forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('executarBackupMensalPlanilha_').timeBased().onMonthDay(1).atHour(3).create();
+  obterOuCriarPastasDrive_(hojeBrasiliaISO_().slice(0, 4));
+  try {
+    SpreadsheetApp.getUi().alert('Backup Mensal Automático ativado!\n\nTodo dia 1º às 03h (Brasília), uma cópia completa desta Planilha será salva automaticamente em:\nGoogle Drive → Atas Oficiais IBJP → Backup_Planilha_Anual');
+  } catch (e) {}
 }
 
 // ── SEGURANÇA ADMIN (HMAC-SHA256 + PEPPER + ANTI-FORÇA-BRUTA) ────────────────
@@ -2054,6 +2263,10 @@ function defaultConfig_() {
       tamanhoFontePt: 11,
       modeloAbertura: 'Ata de nº {{numero_ata}} da Assembleia {{tipo_label}} da {{church_name}}, sito à {{endereco}}. Realizada no {{data_extenso}}, {{local_realizacao}}.',
       modeloFechamento: 'Sem mais, encerra-se a sessão às {{hora_encerramento_extenso}}{{oracao_encerramento_trecho}}. Eu, {{secretario_cargo}}, {{secretario_nome}}, redigi a presente ata, que, após sua aprovação, será assinada por mim e pelo {{presidente_cargo_assinatura}}.'
+    },
+    backup: {
+      emailsBackup: '',
+      compartilharDriveLeitura: true
     }
   };
 }

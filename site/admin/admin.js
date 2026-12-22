@@ -852,13 +852,80 @@
       $('txtAtaEditor').value = asm.ata_texto_final || '';
       $('txtAtaEditor').dataset.asmId = asm.id;
     }
+    const travada = Boolean(asm.ata_travada);
+    const boxTrav = $('boxAtaTravada');
+    if (boxTrav) {
+      if (travada) {
+        boxTrav.style.display = 'block';
+        boxTrav.innerHTML = `<div class="alert ok" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+          <div style="display:flex;align-items:center;gap:10px"><i class="bi bi-lock-fill" style="font-size:20px"></i>
+            <div><strong>Ata nº ${asm.numero_ata} Aprovada, Assinada e TRAVADA!</strong><div style="font-size:12px">Protegida contra edições ou sobrescritas acidentais${asm.ata_aprovada_em ? ' desde ' + ATA.escH(String(asm.ata_aprovada_em).replace('T', ' ').slice(0, 16)) : ''}.</div></div>
+          </div>
+          ${hasPerm('gerir_config') ? '<button type="button" class="btn sm" id="btnDestravarAta"><i class="bi bi-unlock"></i> Destravar (Auditoria)</button>' : ''}
+        </div>`;
+        if ($('btnDestravarAta')) {
+          $('btnDestravarAta').onclick = async () => {
+            const motivo = prompt('Informe o motivo excepcional para destravar esta Ata assinada (ficará registrado no Log de Auditoria):');
+            if (!motivo || motivo.trim().length < 5) return ATA.toast('Destravamento cancelado (motivo obrigatório).', 'warn');
+            try {
+              await ATA.apiPost('destravar_ata', { assembleia_id: asm.id, motivo: motivo.trim() });
+              ATA.toast('Ata destravada com registro em Auditoria.', 'warn');
+              await loadBootstrap(true);
+              renderAtaTab();
+            } catch (err) { ATA.toast(err.message, 'bad'); }
+          };
+        }
+      } else {
+        boxTrav.style.display = 'none';
+        boxTrav.innerHTML = '';
+      }
+    }
+    ['txtAtaEditor', 'btnGerarRascunho', 'btnRevisarIa', 'btnSalvarTextoAta', 'btnEmitirPdf'].forEach(id => {
+      if ($(id)) $(id).disabled = travada;
+    });
+
     if (asm.hash_conteudo_sha256) {
       box.innerHTML = `<div class="alert ok"><i class="bi bi-shield-check" style="font-size:18px"></i><div style="word-break:break-all"><strong>Ata nº ${asm.numero_ata} (${ATA.escH(asm.titulo)}) · Hash SHA-256:</strong> <code>${ATA.escH(asm.hash_conteudo_sha256)}</code>${asm.pdf_url ? `<br><a href="${ATA.escH(asm.pdf_url)}" target="_blank" rel="noopener" style="font-weight:700">Abrir PDF Oficial no Google Drive</a>` : ' (Simulador Local: use o botão Imprimir / Salvar PDF abaixo)'}</div></div>`;
     } else {
-      box.innerHTML = `<div class="alert info"><i class="bi bi-info-circle"></i><div>Editando <strong>Ata nº ${asm.numero_ata} — ${ATA.escH(asm.titulo)}</strong>. Clique em <strong>Gerar Rascunho Padrão IBJP</strong>, revise como desejar e clique em <strong>Emitir PDF com SHA-256</strong>.</div></div>`;
+      box.innerHTML = `<div class="alert info"><i class="bi bi-info-circle"></i><div>Editando <strong>Ata nº ${asm.numero_ata} — ${ATA.escH(asm.titulo)}</strong>. Clique em <strong>Gerar Rascunho Padrão IBJP</strong>, revise com calma em casa, publique para Apreciação Prévia e, após aprovada, clique em <strong>Emitir PDF com SHA-256</strong>.</div></div>`;
     }
+    renderAssinaturaGovCard(asm);
     renderApreciacaoAdmin(asm);
     renderAtaPreview();
+  }
+
+  function renderAssinaturaGovCard(asm) {
+    if (!asm || !$('bdgStatusAssinatura')) return;
+    const stAss = asm.ata_status_assinatura || (asm.pdf_url ? 'pdf_emitido' : '');
+    const mapLbl = {
+      '': ['Aguardando PDF', 'mut'],
+      pdf_emitido: ['PDF Emitido · Falta assinar', 'info'],
+      assinada_secretaria: ['1/2 Assinada pela Secretária', 'warn'],
+      assinada_final: ['2/2 Final Assinada & Travada ✓', 'ok'],
+      registrada_cartorio: ['Registrada em Cartório RCPJ ✓', 'ok']
+    };
+    const [txt, cls] = mapLbl[stAss] || ['Aguardando PDF', 'mut'];
+    $('bdgStatusAssinatura').className = `badge ${cls}`;
+    $('bdgStatusAssinatura').textContent = txt;
+
+    if ($('btnEnviarPastorZap')) {
+      $('btnEnviarPastorZap').style.display = asm.pdf_assinado_sec_url ? 'inline-flex' : 'none';
+    }
+    if ($('txtPdfSecStatus')) {
+      $('txtPdfSecStatus').innerHTML = asm.pdf_assinado_sec_url
+        ? `<i class="bi bi-check-circle-fill" style="color:var(--ok)"></i> Salvo no Drive: <a href="${ATA.escH(asm.pdf_assinado_sec_url)}" target="_blank" rel="noopener">Abrir PDF (Secretária)</a>`
+        : 'Renomeia automaticamente para <code>ATA_' + asm.numero_ata + '_1_ASSINADA_SECRETARIA.pdf</code>.';
+    }
+    if ($('txtPdfFinalStatus')) {
+      $('txtPdfFinalStatus').innerHTML = asm.pdf_assinado_final_url
+        ? `<i class="bi bi-lock-fill"></i> <strong>Arquivado &amp; Travado:</strong> <a href="${ATA.escH(asm.pdf_assinado_final_url)}" target="_blank" rel="noopener">Abrir PDF Final Assinado</a>`
+        : 'Renomeia para <code>ATA_' + asm.numero_ata + '_2_FINAL_ASSINADA_GOVBR.pdf</code> + envia backup automático.';
+    }
+    if ($('txtPdfCartStatus')) {
+      $('txtPdfCartStatus').innerHTML = asm.pdf_cartorio_url
+        ? `<i class="bi bi-award-fill" style="color:var(--ok)"></i> <a href="${ATA.escH(asm.pdf_cartorio_url)}" target="_blank" rel="noopener">Abrir Certidão Cartório</a>`
+        : 'Salvo em <code>03_Registradas_Cartorio</code>.';
+    }
   }
 
   function renderApreciacaoAdmin(asm) {
@@ -1023,6 +1090,9 @@
     $('cfgGeminiKey').value = '';
     $('cfgGeminiKey').placeholder = ig.geminiApiKeyConfigured ? 'Chave já configurada (preencha só para trocar)' : 'Cole sua Gemini API Key gratuita';
     $('cfgGeminiModel').value = ig.geminiModel || 'auto';
+    const bk = c.backup || {};
+    if ($('cfgBackupEmails')) $('cfgBackupEmails').value = bk.emailsBackup || '';
+    if ($('cfgBackupDriveShare')) $('cfgBackupDriveShare').checked = bk.compartilharDriveLeitura !== false;
     renderPerfisTable();
     renderOperadoresTable();
   }
@@ -1421,6 +1491,10 @@
           intervalo2aChamadaMin: Number($('cfgInt2').value) || 30,
           idadeMaioridadeCivil: Number($('cfgIdade18').value) || 18,
           modoValidacaoPadrao: $('cfgModoVal').value
+        },
+        backup: {
+          emailsBackup: $('cfgBackupEmails') ? $('cfgBackupEmails').value.trim() : '',
+          compartilharDriveLeitura: $('cfgBackupDriveShare') ? $('cfgBackupDriveShare').checked : true
         }
       },
       geminiApiKey: $('cfgGeminiKey').value.trim(),
@@ -1661,16 +1735,118 @@
       } catch (err) { ATA.toast(err.message, 'bad'); }
     };
 
-    $('btnEmitirPdf').onclick = async () => {
+    $('btnEmitirPdf').onclick = () => {
       const asm = getSelectedAsm();
       if (!asm) return ATA.toast('Crie primeiro uma assembleia para emitir o PDF com Hash SHA-256.', 'warn', 5000);
-      try {
-        const res = await ATA.apiPost('gerar_pdf_ata', { assembleia_id: asm.id, ata_texto_final: $('txtAtaEditor').value });
-        ATA.toast(`PDF + Hash SHA-256 gerado (${res.hash_conteudo_sha256.slice(0, 12)}...)!`, 'ok', 6000);
-        await loadBootstrap(true);
-        renderAtaTab();
-      } catch (err) { ATA.toast(err.message, 'bad', 6000); }
+      if (asm.ata_travada) return ATA.toast('Esta Ata já está assinada e travada!', 'warn', 5000);
+      const aprs = (st.boot.apreciacoes || []).filter(x => x.assembleia_id === asm.id);
+      const conc = aprs.filter(x => x.tipo === 'concordancia').length;
+      const pend = aprs.filter(x => x.tipo === 'parecer' && x.status === 'pendente').length;
+      const foiPublicada = Boolean(asm.apreciacao_publicada_em || asm.apreciacao_aberta);
+
+      const avisoHtml = pend > 0
+        ? `<div class="alert bad" style="margin-bottom:12px"><i class="bi bi-exclamation-octagon-fill" style="font-size:18px"></i><div><strong>Atenção:</strong> existem <strong>${pend} parecer(es) pendente(s)</strong> enviados pela membresia na Apreciação Prévia! Revise-os antes de emitir o PDF Oficial definitivo.</div></div>`
+        : (!foiPublicada
+          ? `<div class="alert warn" style="margin-bottom:12px"><i class="bi bi-exclamation-triangle-fill" style="font-size:18px"></i><div><strong>Aviso de Conferência:</strong> esta Ata ainda <strong>não foi publicada</strong> para Apreciação Prévia no WhatsApp. Se ela ainda vai ser lida/aprovada na próxima assembleia, prefira emitir como <em>Rascunho de Conferência</em> ou publique primeiro a Apreciação Prévia!</div></div>`
+          : `<div class="alert ok" style="margin-bottom:12px"><i class="bi bi-check-circle-fill" style="font-size:18px"></i><div><strong>Apreciação Prévia verificada:</strong> ${conc} leitura(s) confirmada(s) e <strong>0 pareceres pendentes</strong>.</div></div>`);
+
+      openModal(`Emitir PDF com SHA-256 — Ata nº ${asm.numero_ata}`, `
+        ${avisoHtml}
+        <p style="margin:0 0 12px;font-size:13px;color:var(--txt2)">Esta Ata já passou pela <strong>revisão/apreciação</strong> e foi <strong>aprovada em assembleia</strong> para assinatura definitiva no Gov.br?</p>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button type="button" class="btn ok lg block" id="btnConfPdfOficial"><i class="bi bi-shield-check"></i> Sim, já foi revisada/aprovada — Emitir PDF OFICIAL</button>
+          <button type="button" class="btn block" id="btnConfPdfRascunho"><i class="bi bi-file-earmark-text"></i> Ainda não — Emitir apenas PDF de RASCUNHO (conferência)</button>
+          <button type="button" class="btn ghost sm" id="btnConfPdfCancelar">Cancelar e voltar para revisar</button>
+        </div>
+      `);
+      const disparar = async (modo) => {
+        closeModal();
+        try {
+          const res = await ATA.apiPost('gerar_pdf_ata', {
+            assembleia_id: asm.id,
+            ata_texto_final: $('txtAtaEditor').value,
+            modo_emissao: modo
+          });
+          ATA.toast(`PDF (${modo === 'oficial' ? 'OFICIAL' : 'RASCUNHO'}) + SHA-256 gerado (${res.hash_conteudo_sha256.slice(0, 12)}...)!`, 'ok', 6000);
+          await loadBootstrap(true);
+          renderAtaTab();
+        } catch (err) { ATA.toast(err.message, 'bad', 6000); }
+      };
+      $('btnConfPdfOficial').onclick = () => disparar('oficial');
+      $('btnConfPdfRascunho').onclick = () => disparar('rascunho');
+      $('btnConfPdfCancelar').onclick = closeModal;
     };
+
+    // Upload guiado de PDF assinado no Gov.br (Passo 1 Secretária, Passo 2 Final + Trava + Backup, Passo 3 Cartório)
+    const bindUploadAssinado = (btnId, inpId, etapa) => {
+      if (!$(btnId) || !$(inpId)) return;
+      $(btnId).onclick = () => {
+        if (!getSelectedAsm()) return ATA.toast('Selecione uma assembleia primeiro.', 'warn');
+        $(inpId).value = '';
+        $(inpId).click();
+      };
+      $(inpId).onchange = async () => {
+        const asm = getSelectedAsm();
+        const file = $(inpId).files && $(inpId).files[0];
+        if (!asm || !file) return;
+        if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') return ATA.toast('Selecione um arquivo PDF (.pdf).', 'bad');
+        if (file.size > 15 * 1024 * 1024) return ATA.toast('PDF muito grande (máximo 15 MB).', 'bad');
+        if (etapa === 'final' && !confirm(`Confirmar arquivamento do PDF FINAL assinado (Secretária + Pastor) da Ata nº ${asm.numero_ata}?\n\nO sistema vai:\n1) Renomear e salvar em 02_Atas_Assinadas_GovBr\n2) Enviar cópia de backup automática por e-mail\n3) TRAVAR esta Ata contra edições acidentais.`)) return;
+        const b64 = await new Promise((resolve, reject) => {
+          const rd = new FileReader();
+          rd.onload = () => resolve(String(rd.result || ''));
+          rd.onerror = () => reject(new Error('Erro ao ler arquivo PDF.'));
+          rd.readAsDataURL(file);
+        });
+        try {
+          const res = await ATA.apiPost('upload_pdf_assinado', {
+            assembleia_id: asm.id,
+            etapa,
+            file_base64: b64,
+            file_name: file.name
+          });
+          const extraBk = res.backup_emails_enviados ? ` · Backup enviado p/ ${res.backup_emails_enviados} e-mail(s)!` : '';
+          ATA.toast(`Salvo como ${res.file_name}${res.ata_travada ? ' · Ata TRAVADA ✓' : ''}${extraBk}`, 'ok', 6500);
+          await loadBootstrap(true);
+          renderAtaTab();
+        } catch (err) { ATA.toast(err.message, 'bad', 6500); }
+      };
+    };
+    bindUploadAssinado('btnSubirPdfSec', 'inpPdfSec', 'secretaria');
+    bindUploadAssinado('btnSubirPdfFinal', 'inpPdfFinal', 'final');
+    bindUploadAssinado('btnSubirPdfCartorio', 'inpPdfCartorio', 'cartorio');
+
+    if ($('btnEnviarPastorZap')) {
+      $('btnEnviarPastorZap').onclick = () => {
+        const asm = getSelectedAsm();
+        if (!asm || !asm.pdf_assinado_sec_url) return;
+        const msg = [
+          `⛪ *IBJP — Assinatura da Ata nº ${asm.numero_ata}*`,
+          `Graça e paz, *${asm.presidente_nome || 'Pastor'}*! 🙌`,
+          '',
+          `Já assinei a *Ata nº ${asm.numero_ata}* (${asm.titulo}) no Gov.br.`,
+          '',
+          `📄 *1. Toque aqui para baixar o PDF (já com a minha assinatura):*`,
+          asm.pdf_assinado_sec_url,
+          '',
+          `✍️ *2. Depois entre no Assinador Gov.br gratuito e assine o mesmo arquivo:*`,
+          'https://assinador.iti.br',
+          '',
+          `Assim que assinar, pode me enviar o arquivo final aqui no WhatsApp que eu já arquivo e travo a Ata no sistema! Deus abençoe.`
+        ].join('\n');
+        ATA.openWhatsApp(msg);
+      };
+    }
+
+    if ($('btnCriarPastasBackup')) {
+      $('btnCriarPastasBackup').onclick = async () => {
+        try {
+          const res = await ATA.apiPost('executar_backup_drive', {});
+          ATA.toast(`Pastas no Drive verificadas e backup "${res.backup_name}" criado com sucesso!`, 'ok', 6000);
+          if (res.drive_folder_url) window.open(res.drive_folder_url, '_blank', 'noopener');
+        } catch (err) { ATA.toast(err.message, 'bad', 6000); }
+      };
+    }
 
     $('btnImprimirLocal').onclick = () => {
       const asm = getSelectedAsm();

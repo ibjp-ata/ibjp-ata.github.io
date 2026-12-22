@@ -1232,6 +1232,72 @@ async function dispatchPost(body, clientIp) {
   if (action === 'gerar_rascunho_ata') return temPermissao(sess, 'gerir_ata_pdf') ? gerarRascunhoAtaLocal(payload.assembleia_id) : { ok: false, error: 'Permissão insuficiente (Ata/PDF).' };
   if (action === 'gerar_pdf_ata') return temPermissao(sess, 'gerir_ata_pdf') ? withLock(() => gerarPacotePdfLocal(sess, payload)) : { ok: false, error: 'Permissão insuficiente (Ata/PDF).' };
 
+  if (action === 'upload_pdf_assinado') {
+    if (!temPermissao(sess, 'gerir_ata_pdf')) return { ok: false, error: 'Permissão insuficiente.' };
+    return withLock(() => {
+      const asm = db.assembleias.find(a => a.id === String(payload.assembleia_id || ''));
+      if (!asm) return { ok: false, error: 'Assembleia não encontrada.' };
+      const etapa = String(payload.etapa || 'final').toLowerCase();
+      const b64 = String(payload.file_base64 || '').replace(/^data:application\/pdf;base64,/i, '').trim();
+      if (!b64) return { ok: false, error: 'Selecione o arquivo PDF assinado.' };
+      const buf = Buffer.from(b64, 'base64');
+      if (buf.length < 10 || buf.subarray(0, 4).toString('ascii') !== '%PDF') {
+        return { ok: false, error: 'O arquivo enviado não é um PDF válido.' };
+      }
+      const dataStr = String(asm.data_assembleia || agoraBrasiliaISO().slice(0, 10)).slice(0, 10);
+      const nomePadrao = etapa === 'secretaria'
+        ? `ATA_${asm.numero_ata}_${dataStr}_1_ASSINADA_SECRETARIA.pdf`
+        : (etapa === 'cartorio' ? `ATA_${asm.numero_ata}_${dataStr}_3_CERTIDAO_CARTORIO_RCPJ.pdf` : `ATA_${asm.numero_ata}_${dataStr}_2_FINAL_ASSINADA_GOVBR.pdf`);
+      const hashUpload = sha256Hex(buf);
+      const fakeUrl = `#pdf-local-${nomePadrao}`;
+      if (etapa === 'secretaria') {
+        asm.pdf_assinado_sec_url = fakeUrl;
+        if (!asm.ata_travada) asm.ata_status_assinatura = 'assinada_secretaria';
+      } else if (etapa === 'final') {
+        asm.pdf_assinado_final_url = fakeUrl;
+        asm.ata_travada = true;
+        asm.ata_status_assinatura = 'assinada_final';
+        asm.ata_aprovada_em = agoraBrasiliaISO();
+        asm.apreciacao_aberta = false;
+      } else if (etapa === 'cartorio') {
+        asm.pdf_cartorio_url = fakeUrl;
+        asm.ata_travada = true;
+        asm.ata_status_assinatura = 'registrada_cartorio';
+      }
+      asm.updated_at = agoraBrasiliaISO();
+      const bkEmails = String((db.config.backup && db.config.backup.emailsBackup) || '').split(/[,;\s]+/).filter(e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));
+      addAudit(sess.nome, sess.perfil, 'pdf', 'UPLOAD_PDF_' + etapa.toUpperCase(), 'Ata ' + asm.numero_ata, 'ok', nomePadrao, clientIp);
+      saveDb(db);
+      return {
+        ok: true, etapa, file_name: nomePadrao, file_url: fakeUrl, download_url: fakeUrl,
+        hash_sha256: hashUpload, ata_travada: Boolean(asm.ata_travada),
+        backup_emails_enviados: (etapa === 'final' || etapa === 'cartorio') ? bkEmails.length : 0
+      };
+    });
+  }
+
+  if (action === 'destravar_ata') {
+    if (!temPermissao(sess, 'gerir_config') && sess.perfil !== 'admin') return { ok: false, error: 'Apenas Administrador pode destravar.' };
+    return withLock(() => {
+      const motivo = String(payload.motivo || '').trim();
+      if (motivo.length < 5) return { ok: false, error: 'Informe um motivo (mín. 5 caracteres).' };
+      const asm = db.assembleias.find(a => a.id === String(payload.assembleia_id || ''));
+      if (!asm) return { ok: false, error: 'Assembleia não encontrada.' };
+      asm.ata_travada = false;
+      asm.updated_at = agoraBrasiliaISO();
+      addAudit(sess.nome, sess.perfil, 'pdf', 'DESTRAVAR_ATA', 'Ata ' + asm.numero_ata, 'warn', 'Motivo: ' + motivo, clientIp);
+      saveDb(db);
+      return { ok: true };
+    });
+  }
+
+  if (action === 'executar_backup_drive') {
+    if (!temPermissao(sess, 'gerir_config') && sess.perfil !== 'admin') return { ok: false, error: 'Permissão insuficiente.' };
+    addAudit(sess.nome, sess.perfil, 'backup', 'BACKUP_PLANILHA_DRIVE', 'simulador-local', 'ok', 'Simulação de pastas Drive + backup', clientIp);
+    saveDb(db);
+    return { ok: true, backup_name: 'Backup_Planilha_Assembleias_IBJP_Simulador', drive_folder_url: '' };
+  }
+
   if (action === 'revisar_ata_ia') {
     if (!secrets.geminiApiKey) {
       return { ok: false, error: 'Configure sua Gemini API Key em Configurações → IA para usar a revisão assistida.' };

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ata-ibjp-v1.2.1';
+const CACHE_NAME = 'ata-ibjp-v1.3.0';
 const SHELL_ASSETS = [
   './',
   './manifest.webmanifest',
