@@ -298,7 +298,7 @@
   async function apiPost(action, payload, opts) {
     const base = resolveApiBase();
     const token = (opts && opts.token) || getAdminToken();
-    const maxRetries = (opts && opts.retries != null) ? opts.retries : 3;
+    const maxRetries = (opts && opts.retries != null) ? opts.retries : 5;
     const silent = opts && opts.silent;
     const body = JSON.stringify({ action, token, payload: payload || {} });
     if (!silent) setGlobalBusy(true, ACTION_LABELS[action] || 'Processando na nuvem...');
@@ -307,11 +307,24 @@
       let attempt = 0;
       while (true) {
         attempt++;
-        const res = await fetch(base, {
-          method: 'POST',
-          headers: { 'Content-Type': isGasUrl(base) ? 'text/plain;charset=utf-8' : 'application/json' },
-          body
-        });
+        let res;
+        try {
+          res = await fetch(base, {
+            method: 'POST',
+            headers: { 'Content-Type': isGasUrl(base) ? 'text/plain;charset=utf-8' : 'application/json' },
+            body
+          });
+        } catch (netErr) {
+          if (attempt <= maxRetries) {
+            await sleep(500 * attempt + Math.floor(Math.random() * 600));
+            continue;
+          }
+          throw netErr;
+        }
+        if ((res.status === 429 || res.status === 502 || res.status === 503 || res.status === 504) && attempt <= maxRetries) {
+          await sleep(550 * attempt + Math.floor(Math.random() * 650));
+          continue;
+        }
         if (!res.ok) throw new Error(`Erro HTTP ${res.status}`);
         const data = await res.json();
         if (data && data.ok === false) {
