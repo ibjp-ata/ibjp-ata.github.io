@@ -27,6 +27,9 @@ const ataUri = dataUri(path.join(ROOT, 'site', 'manual', 'img', '11_sec_ata_timb
 const finUri = dataUri(path.join(ROOT, 'site', 'manual', 'img', '09_sec_financeiro_pdf.png'));
 const mob1Uri = dataUri(path.join(ROOT, 'site', 'manual', 'img', '01_membro_mob_login.png'));
 const mob2Uri = dataUri(path.join(ROOT, 'site', 'manual', 'img', '02_membro_mob_presenca_voto.png'));
+const govFluxoUri = dataUri(path.join(ROOT, 'site', 'manual', 'img', '16_v13_govbr_fluxo_2_assinaturas.png'));
+const emailBkUri = dataUri(path.join(ROOT, 'site', 'manual', 'img', '18_v13_email_backup_drive.png'));
+const ataTravUri = dataUri(path.join(ROOT, 'site', 'manual', 'img', '17_v13_ata_travada_govbr.png'));
 
 function buildThumbHtml({ badge, titleTop, titleHi, bullets, rightHtml }) {
   return `<!doctype html><html><head><meta charset="utf-8">
@@ -114,6 +117,26 @@ const covers = [
       titleHi: 'PELO CELULAR',
       bullets: ['📷 Só QR Code', '✅ Sem Baixar App', '🔒 Sigilo Total'],
       rightHtml: `<div class="phones"><div class="phone p1"><img src="${mob1Uri}"></div><div class="phone p2"><img src="${mob2Uri}"></div></div>`
+    })
+  },
+  {
+    file: '04_capa_assinatura_govbr_pc.png',
+    html: buildThumbHtml({
+      badge: 'Assinatura Gov.br · R$ 0/mês',
+      titleTop: 'ASSINAR ATA',
+      titleHi: 'NO GOV.BR + BACKUP',
+      bullets: ['✍️ 2 Assinaturas', '🔒 Trava Imutável', '📧 Backup Drive'],
+      rightHtml: `<div class="screen" style="transform:rotate(1.2deg) translateY(-24px)"><img src="${govFluxoUri}"></div><div class="screen-float"><img src="${emailBkUri}"></div>`
+    })
+  },
+  {
+    file: '05_capa_assinatura_govbr_celular.png',
+    html: buildThumbHtml({
+      badge: 'Guia Celular · 1m18s',
+      titleTop: 'GOV.BR FÁCIL',
+      titleHi: 'RENOMEAR PODE!',
+      bullets: ['✍️ Mesmo PDF', '✅ Nome Livre', '🔒 Trava & Backup'],
+      rightHtml: `<div class="screen" style="transform:rotate(-1.2deg) translateY(-20px)"><img src="${ataTravUri}"></div><div class="screen-float"><img src="${govFluxoUri}"></div>`
     })
   }
 ];
