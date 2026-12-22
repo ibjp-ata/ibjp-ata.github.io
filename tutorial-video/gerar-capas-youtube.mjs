@@ -30,6 +30,8 @@ const mob2Uri = dataUri(path.join(ROOT, 'site', 'manual', 'img', '02_membro_mob_
 const govFluxoUri = dataUri(path.join(ROOT, 'site', 'manual', 'img', '16_v13_govbr_fluxo_2_assinaturas.png'));
 const emailBkUri = dataUri(path.join(ROOT, 'site', 'manual', 'img', '18_v13_email_backup_drive.png'));
 const ataTravUri = dataUri(path.join(ROOT, 'site', 'manual', 'img', '17_v13_ata_travada_govbr.png'));
+const asmPautasUri = dataUri(path.join(ROOT, 'site', 'manual', 'img', '08_sec_assembleia_pautas.png'));
+const ritoUri = dataUri(path.join(ROOT, 'site', 'manual', 'img', '10_sec_rito_batista.png'));
 
 function buildThumbHtml({ badge, titleTop, titleHi, bullets, rightHtml }) {
   return `<!doctype html><html><head><meta charset="utf-8">
@@ -137,6 +139,16 @@ const covers = [
       titleHi: 'RENOMEAR PODE!',
       bullets: ['✍️ Mesmo PDF', '✅ Nome Livre', '🔒 Trava & Backup'],
       rightHtml: `<div class="screen" style="transform:rotate(-1.2deg) translateY(-20px)"><img src="${ataTravUri}"></div><div class="screen-float"><img src="${govFluxoUri}"></div>`
+    })
+  },
+  {
+    file: '06_capa_dinamica_ao_vivo_secretaria.png',
+    html: buildThumbHtml({
+      badge: 'Colinha Ao Vivo · 1m42s',
+      titleTop: 'DINÂMICA',
+      titleHi: 'NA MESA DA ATA',
+      bullets: ['📝 Só 3 Linhas', '🧪 Modo Teste', '🏠 Finaliza em Casa'],
+      rightHtml: `<div class="screen" style="transform:rotate(1.3deg) translateY(-24px)"><img src="${asmPautasUri}"></div><div class="screen-float"><img src="${ritoUri}"></div>`
     })
   }
 ];
