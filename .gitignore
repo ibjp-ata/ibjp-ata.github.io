@@ -10,6 +10,7 @@ tutorial-video/saida-*/
 tutorial-video/_demo-data/
 tutorial-video/*.mp4
 tutorial-video/*.wav
+tutorial-video/*.pdf
 
 # Ambiente / sistema
 node_modules/

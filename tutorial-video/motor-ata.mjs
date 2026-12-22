@@ -345,8 +345,12 @@ async function captureActionFrames(cdp, actions, hideSelectors, framesDir, viewp
     if (act.type === 'goto') {
       await cdp.send('Page.navigate', { url: act.url });
       await sleep(act.waitMs || 1800);
-      await cdp.evalJs(CURSOR_HELPER_JS);
-      if (hideSelectors?.length) await cdp.evalJs(`window.__svf.hide(${JSON.stringify(hideSelectors)})`);
+      for (let t = 0; t < 20; t += 1) {
+        const ok = await cdp.evalJs(CURSOR_HELPER_JS);
+        if (ok) break;
+        await sleep(300);
+      }
+      if (hideSelectors?.length) await cdp.evalJs(`window.__svf && window.__svf.hide(${JSON.stringify(hideSelectors)})`);
       await snap(3);
     } else if (act.type === 'wait') {
       await sleep(act.ms || 600);

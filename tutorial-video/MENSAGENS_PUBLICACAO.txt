@@ -35,3 +35,23 @@ Neste vídeo de 1 minutinho mostro como vai ser simples confirmar presença e vo
 Link oficial: https://ibjp-ata.github.io/
 
 Abraço fraterno, Pr. Rogerinho Ramos!
+
+--------------------------------------------------------------------
+3) TREINAMENTO PRÁTICO DA SECRETARIA (PC 16:9 — Treinamento_Secretaria_Passo_a_Passo_16x9.mp4)
+--------------------------------------------------------------------
+Título sugerido:
+Treinamento Passo a Passo da Secretaria IBJP — Tesouraria PDF 1-Clique, Rito Batista, Ata Timbrada SHA-256 e Apreciação Prévia
+
+Mensagem pronta para WhatsApp (Secretaria / Tesouraria / Diretoria):
+Graça e paz, irmãos da Secretaria e Diretoria!
+Gravei este treinamento prático (~2m30s) mostrando o passo a passo completo do dia a dia de uma assembleia na IBJP:
+1) Rol de Membros (Modelo Excel, Ativo/Inativo protegido) e abertura de Nova Assembleia
+2) Importação em 1 clique do PDF da Tesouraria — com prova real matemática automática (0 tokens de IA) e valores por extenso prontos para a Ata
+3) Rito Batista ao vivo (Proponente, Apoiamento, Discussão, Proposta Substitutiva / Sobre a mesa) + Modo Mesário
+4) Geração da Ata em Papel Timbrado com Logo da IBJP, Quadro de Assinaturas, Anexos I/II e Hash SHA-256 pronto para Gov.br e Cartório
+5) Apreciação Prévia da Ata no celular (leitura sem baixar PDF + botão "Li e estou de acordo" ou "Sugerir correção")
+6) Aba Ajuda & Manual com resumo dos quóruns do Estatuto dentro do próprio painel
+
+Painel da Secretaria: https://ibjp-ata.github.io/admin/
+
+Abraço fraterno, Pr. Rogerinho Ramos!

@@ -7,7 +7,9 @@ const MOTOR = path.join(__dirname, 'motor-ata.mjs');
 const target = process.argv[2] || 'desktop';
 const roteiro = target === 'mobile'
   ? path.join(__dirname, 'roteiro-mobile-9x16.json')
-  : path.join(__dirname, 'roteiro-desktop-16x9.json');
+  : target === 'secretaria'
+    ? path.join(__dirname, 'roteiro-treinamento-secretaria-16x9.json')
+    : path.join(__dirname, 'roteiro-desktop-16x9.json');
 
 const srv = spawn(process.execPath, [path.join(__dirname, 'demo-server.mjs')], {
   stdio: 'inherit'
