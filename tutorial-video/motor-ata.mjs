@@ -520,28 +520,28 @@ function renderHtmlPng(html, width, height, outPath) {
   try { fs.unlinkSync(htmlPath); } catch {}
 }
 
-function buildSceneBgHtml({ isMobile, brandName, stepIdx, totalSteps, pill, titleHtml, subtitle, accent, accent2 }) {
+function buildSceneBgHtml({ isMobile, isCenterIntro = false, brandName, stepIdx, totalSteps, pill, titleHtml, subtitle, accent, accent2 }) {
   const W = isMobile ? 1080 : 1920;
   const H = isMobile ? 1920 : 1080;
   const bars = Array.from({ length: totalSteps }, (_, i) => `<div class="b ${i < stepIdx ? 'd' : i === stepIdx ? 'a' : ''}"></div>`).join('');
   if (isMobile) {
     return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
       *{box-sizing:border-box;margin:0;padding:0}
-      html,body{width:${W}px;height:${H}px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f8fafc;background:radial-gradient(circle at 82% 10%,${accent}30,transparent 42%),radial-gradient(circle at 18% 84%,${accent2}26,transparent 46%),linear-gradient(168deg,#060a14 0%,#0b1325 52%,#060912 100%)}
+      html,body{width:${W}px;height:${H}px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f8fafc;background:radial-gradient(circle at 50% 44%,${accent}${isCenterIntro ? '38' : '16'},transparent ${isCenterIntro ? '48%' : '36%'}),radial-gradient(circle at 82% 10%,${accent}30,transparent 42%),radial-gradient(circle at 18% 84%,${accent2}26,transparent 46%),linear-gradient(168deg,#060a14 0%,#0b1325 52%,#060912 100%)}
       .prog{position:absolute;top:76px;left:64px;right:64px;display:flex;gap:10px}
       .b{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.14)}.b.d{background:${accent}}.b.a{background:linear-gradient(90deg,${accent},${accent2})}
       .top{position:absolute;top:110px;left:64px;right:64px;display:flex;align-items:center;justify-content:space-between}
       .pill{padding:11px 22px;border-radius:999px;background:${accent}24;border:2px solid ${accent}88;font-size:21px;font-weight:900;color:#fff;text-transform:uppercase}
       .brand{font-size:25px;font-weight:900;color:#e2e8f0}
-      .head{position:absolute;top:192px;left:64px;right:64px;text-align:center}
-      .head h1{font-size:48px;line-height:1.08;font-weight:900}.head p{margin-top:8px;font-size:26px;color:#cbd5e1;font-weight:700}
+      .head{position:absolute;top:${isCenterIntro ? '230px' : '192px'};left:64px;right:64px;text-align:center}
+      .head h1{font-size:${isCenterIntro ? '56px' : '48px'};line-height:1.1;font-weight:900}.head p{margin-top:12px;font-size:${isCenterIntro ? '30px' : '26px'};color:#cbd5e1;font-weight:700}
       .phone{position:absolute;left:198px;top:324px;width:684px;height:1216px;border-radius:48px;padding:18px;background:linear-gradient(155deg,${accent}99,#0f172a,${accent2}88);box-shadow:0 34px 90px rgba(0,0,0,.78)}
       .slot{width:648px;height:1180px;border-radius:34px;background:#020617}
-    </style></head><body><div class="prog">${bars}</div><div class="top"><div class="pill">${pill}</div><div class="brand">${brandName}</div></div><div class="head"><h1>${titleHtml}</h1><p>${subtitle || ''}</p></div><div class="phone"><div class="slot"></div></div></body></html>`;
+    </style></head><body><div class="prog">${bars}</div><div class="top"><div class="pill">${pill}</div><div class="brand">${brandName}</div></div><div class="head"><h1>${titleHtml}</h1><p>${subtitle || ''}</p></div>${isCenterIntro ? '' : '<div class="phone"><div class="slot"></div></div>'}</body></html>`;
   }
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
     *{box-sizing:border-box;margin:0;padding:0}
-    html,body{width:${W}px;height:${H}px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f8fafc;background:radial-gradient(circle at 86% 10%,${accent}28,transparent 42%),radial-gradient(circle at 14% 88%,${accent2}24,transparent 46%),linear-gradient(160deg,#050914 0%,#0b1326 52%,#060a14 100%)}
+    html,body{width:${W}px;height:${H}px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f8fafc;background:radial-gradient(circle at 50% 48%,${accent}${isCenterIntro ? '36' : '14'},transparent ${isCenterIntro ? '46%' : '34%'}),radial-gradient(circle at 86% 10%,${accent}28,transparent 42%),radial-gradient(circle at 14% 88%,${accent2}24,transparent 46%),linear-gradient(160deg,#050914 0%,#0b1326 52%,#060a14 100%)}
     .prog{position:absolute;top:16px;left:48px;right:48px;display:flex;gap:8px}
     .b{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.14)}.b.d{background:${accent}}.b.a{background:linear-gradient(90deg,${accent},${accent2})}
     .top{position:absolute;top:32px;left:48px;right:48px;display:flex;align-items:center;justify-content:space-between;gap:18px}
@@ -549,9 +549,11 @@ function buildSceneBgHtml({ isMobile, brandName, stepIdx, totalSteps, pill, titl
     .pill{padding:9px 20px;border-radius:999px;background:${accent}24;border:2px solid ${accent}88;font-size:19px;font-weight:900;color:#fff;text-transform:uppercase;white-space:nowrap}
     .title{font-size:28px;font-weight:900;color:#fff}.sub{font-size:19px;font-weight:700;color:#94a3b8;margin-left:12px}
     .brand{font-size:22px;font-weight:900;color:#e2e8f0;white-space:nowrap}
+    .intro-head{position:absolute;top:116px;left:120px;right:120px;text-align:center}
+    .intro-head h1{font-size:52px;line-height:1.12;font-weight:900;color:#fff}.intro-head p{margin-top:10px;font-size:24px;font-weight:700;color:#cbd5e1}
     .frame{position:absolute;left:134px;top:92px;width:1652px;height:936px;border-radius:28px;padding:12px;background:linear-gradient(155deg,${accent}99,#0f172a,${accent2}88);box-shadow:0 28px 80px rgba(0,0,0,.78)}
     .slot{width:1628px;height:912px;border-radius:18px;background:#020617}
-  </style></head><body><div class="prog">${bars}</div><div class="top"><div class="left"><div class="pill">${pill}</div><div class="title">${titleHtml}<span class="sub">${subtitle || ''}</span></div></div><div class="brand">${brandName}</div></div><div class="frame"><div class="slot"></div></div></body></html>`;
+  </style></head><body><div class="prog">${bars}</div><div class="top"><div class="left"><div class="pill">${pill}</div>${isCenterIntro ? '' : `<div class="title">${titleHtml}<span class="sub">${subtitle || ''}</span></div>`}</div><div class="brand">${brandName}</div></div>${isCenterIntro ? `<div class="intro-head"><h1>${titleHtml}</h1><p>${subtitle || ''}</p></div>` : '<div class="frame"><div class="slot"></div></div>'}</body></html>`;
 }
 
 function buildPipHtml(photoUri, presenterName, accent, accent2) {
@@ -606,7 +608,8 @@ function composeScene({ bgPng, liveMp4, liveRect, wavPath, dur, pipPng, pipPos, 
   });
   chains.push(`[${last}]format=yuv420p[vout]`);
   chains.push(`sine=frequency=110:sample_rate=44100:duration=${dur.toFixed(3)},lowpass=f=220,volume=0.016[bed]`);
-  chains.push(`[1:a]apad=whole_dur=${dur.toFixed(3)}[vo]`);
+  const fadeOutStart = Math.max(0.05, dur - 0.06).toFixed(3);
+  chains.push(`[1:a]adelay=80|80,apad=whole_dur=${dur.toFixed(3)},afade=t=in:st=0:d=0.04,afade=t=out:st=${fadeOutStart}:d=0.06[vo]`);
   chains.push(`[vo][bed]amix=inputs=2:duration=first:dropout_transition=0,volume=1.08[aout]`);
 
   execFileSync(
@@ -627,7 +630,7 @@ function getVideoDuration(mediaPath) {
 
 function concatXfade(clips, outMp4) {
   if (clips.length === 1) { fs.copyFileSync(clips[0].path, outMp4); return; }
-  const xfadeDur = 0.25;
+  const xfadeDur = 0.30;
   const inputs = [];
   clips.forEach((c) => inputs.push('-i', c.path));
   const v = [];
@@ -720,7 +723,7 @@ async function main() {
       console.log(`\n🎬 Cena ${i + 1}/${cfg.scenes.length}: ${key}`);
 
       const { wavPath, dur } = await ensureSceneAudio(apiKey, voiceId, audioDir, key, sc.voiceText);
-      const sceneDur = dur + 0.26;
+      const sceneDur = dur + 0.42;
 
       let liveMp4 = '';
       if (sc.url || (sc.actions && sc.actions.length > 0)) {
@@ -732,10 +735,12 @@ async function main() {
         framesToMp4(framesDir, count, sceneDur, liveMp4);
       }
 
+      const isCenterIntro = Boolean(sc.centerPresenter && !liveMp4);
       const bgPng = path.join(workDir, `bg_${key}.png`);
       renderHtmlPng(
         buildSceneBgHtml({
           isMobile,
+          isCenterIntro,
           brandName: cfg.brandName || 'Projeto',
           stepIdx: i,
           totalSteps: cfg.scenes.length,
@@ -762,21 +767,21 @@ async function main() {
       let scenePipPos = pipPos;
       let sceneWavePos = wavePos;
       if (sc.centerPresenter && photoUri) {
-        const bigW = isMobile ? 460 : 440;
-        const bigH = isMobile ? 510 : 480;
+        const bigW = isMobile ? 480 : 460;
+        const bigH = isMobile ? 530 : 500;
         const bigPipPng = path.join(workDir, `pip_center_${key}.png`);
         const bigHtml = `<!doctype html><html><head><meta charset="utf-8"><style>
           *{box-sizing:border-box;margin:0;padding:0}
           html,body{width:${bigW}px;height:${bigH}px;background:transparent;font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden}
           .wrap{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
-          .ring{width:${isMobile ? 350 : 320}px;height:${isMobile ? 350 : 320}px;border-radius:50%;padding:7px;background:linear-gradient(135deg,${accent},${accent2});box-shadow:0 22px 54px rgba(0,0,0,0.65)}
+          .ring{width:${isMobile ? 380 : 340}px;height:${isMobile ? 380 : 340}px;border-radius:50%;padding:7px;background:linear-gradient(135deg,${accent},${accent2});box-shadow:0 22px 54px rgba(0,0,0,0.65)}
           .ring img{width:100%;height:100%;object-fit:cover;object-position:center 16%;border-radius:50%;display:block;border:4px solid #020617}
-          .tag{padding:12px 26px;border-radius:16px;background:rgba(2,6,23,0.92);border:1.5px solid ${accent};box-shadow:0 12px 30px rgba(0,0,0,0.55);color:#f8fafc;font-size:24px;font-weight:800;display:flex;align-items:center;gap:10px}
+          .tag{padding:12px 28px;border-radius:16px;background:rgba(2,6,23,0.92);border:1.5px solid ${accent};box-shadow:0 12px 30px rgba(0,0,0,0.55);color:#f8fafc;font-size:24px;font-weight:800;display:flex;align-items:center;gap:10px}
           .dot{width:11px;height:11px;border-radius:50%;background:${accent2};box-shadow:0 0 12px ${accent2}}
         </style></head><body><div class="wrap"><div class="ring"><img src="${photoUri}"/></div><div class="tag"><span class="dot"></span>${presenterName}</div></div></body></html>`;
         await cdp.renderTransparentPng(bigHtml, bigW, bigH, bigPipPng);
         scenePip = bigPipPng;
-        scenePipPos = { x: Math.round((W - bigW) / 2), y: Math.round((H - bigH) / 2) - (isMobile ? 40 : 20) };
+        scenePipPos = { x: Math.round((W - bigW) / 2), y: Math.round((H - bigH) / 2) + (isCenterIntro ? (isMobile ? 10 : 36) : (isMobile ? -40 : -20)) };
         sceneWavePos = { x: Math.round((W - 188) / 2), y: scenePipPos.y + bigH + 6 };
       }
       composeScene({
