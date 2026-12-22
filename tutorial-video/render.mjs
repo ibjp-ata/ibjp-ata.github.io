@@ -13,7 +13,9 @@ const roteiro = target === 'mobile'
       ? path.join(__dirname, 'roteiro-assinatura-govbr-16x9.json')
       : target === 'assinatura-mobile'
         ? path.join(__dirname, 'roteiro-assinatura-govbr-mobile-9x16.json')
-        : path.join(__dirname, 'roteiro-desktop-16x9.json');
+        : target === 'dinamica'
+          ? path.join(__dirname, 'roteiro-dinamica-ao-vivo-16x9.json')
+          : path.join(__dirname, 'roteiro-desktop-16x9.json');
 
 const srv = spawn(process.execPath, [path.join(__dirname, 'demo-server.mjs')], {
   stdio: 'inherit'

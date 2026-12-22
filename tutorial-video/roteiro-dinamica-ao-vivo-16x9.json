@@ -1,0 +1,88 @@
+{
+  "brandName": "Dinâmica Ao Vivo · Mesa da Secretária IBJP",
+  "presenterName": "Pr. Rogerinho Ramos",
+  "mode": "desktop",
+  "outputDir": "./saida-dinamica-ao-vivo-16x9",
+  "outputFileName": "Tutorial_Dinamica_Ao_Vivo_Secretaria_16x9.mp4",
+  "introVideo": "",
+  "outroVideo": "",
+  "pipSide": "right",
+  "palette": {
+    "accent": "#8B1E1A",
+    "accent2": "#DF5A2B"
+  },
+  "hideSelectors": [
+    "#boxDemoAdmin",
+    "#boxDemoLocal"
+  ],
+  "scenes": [
+    {
+      "id": "din_01_abertura_sessao",
+      "pill": "1 · Na Abertura",
+      "titleHtml": "Divisão de Ouro e <strong>Abertura Ao Vivo</strong>",
+      "subtitle": "Secretária no notebook · Diácono no Mesário · Mídia no Telão",
+      "url": "http://127.0.0.1:3044/admin/",
+      "waitMs": 1100,
+      "voiceText": "Graça e paz! Olha como ficou leve e simples conduzir uma assembleia ao vivo sem precisar digitar a ata correndo na igreja! Primeiro, a divisão de ouro: a secretária fica só no notebook conduzindo as pautas, um diácono apoia os irmãos sem celular no Modo Mesário, e a mídia projeta o telão. Na abertura, a secretária clica em Abrir Assembleia — que já grava o horário e libera o QR Code — depois clica em Editar Dados da Sessão e anota rapidinho o hino e quem fez a oração de abertura!",
+      "actions": [
+        { "type": "eval", "code": "(()=>{ if(document.querySelector('#inpLogin')){ window.__svf.setInput(document.querySelector('#inpLogin'), 'admin'); window.__svf.setInput(document.querySelector('#inpPass'), 'ibjp2026'); } })()", "waitMs": 250, "holdFrames": 2 },
+        { "type": "clickSelector", "selector": "#btnLogin", "waitMs": 1100, "holdFrames": 4 },
+        { "type": "clickSelector", "selector": "#btnEditarAsm", "waitMs": 750, "holdFrames": 5 },
+        { "type": "eval", "code": "(()=>{ ['#modalAdm .folha','#maCorpo'].forEach(sel=>{ const el=document.querySelector(sel); if(el) el.scrollTop=380; }); window.__svf.setInput(document.querySelector('#mAsmHino'),'hino 32 do HCC'); window.__svf.setInput(document.querySelector('#mAsmOrAb'),'diácono Carlos Eduardo'); })()", "waitMs": 800, "holdFrames": 8 },
+        { "type": "clickSelector", "selector": "#mAsmCancel", "waitMs": 450, "holdFrames": 4 }
+      ],
+      "captions": [
+        { "s": 0.02, "e": 0.34, "text": "<strong>Divisão de ouro:</strong> Secretária (pautas) + Diácono (Mesário) + Mídia (Telão)" },
+        { "s": 0.36, "e": 0.70, "text": "Clique em <strong>Abrir Assembleia</strong> → grava 2ª chamada e libera QR Code" },
+        { "s": 0.72, "e": 0.97, "text": "Em <strong>Editar Dados da Sessão</strong>, anote rapidinho Hino e Oração de Abertura" }
+      ]
+    },
+    {
+      "id": "din_02_pautas_ultima_hora",
+      "pill": "2 · Durante os Assuntos",
+      "titleHtml": "Anotar em 3 Linhas, <strong>Votar e Assuntos Novos</strong>",
+      "subtitle": "Rito Batista · Substitutiva · Sobre a mesa · Informativo",
+      "url": "http://127.0.0.1:3044/admin/",
+      "waitMs": 1100,
+      "voiceText": "Durante cada assunto, enquanto o Pastor e a igreja conversam, a secretária clica em Editar na pauta e preenche só três linhas: quem propôs, o apoiamento em plenário e um resumo curto da discussão. Se adiarem o tema, marca Deixar sobre a mesa; se surgir contraproposta, clica em Substitutiva. Quando o Pastor disser Em votação, clica em Abrir e depois Encerrar Votação! E se surgir um aviso ou leitura de carta de última hora? É só clicar em Adicionar Pauta e escolher Informativo sem votação!",
+      "actions": [
+        { "type": "eval", "code": "(()=>{ if(document.querySelector('#secLogin') && document.querySelector('#secLogin').style.display!=='none'){ document.querySelector('#inpLogin').value='admin'; document.querySelector('#inpPass').value='ibjp2026'; document.querySelector('#btnLogin').click(); } })()", "waitMs": 950, "holdFrames": 2 },
+        { "type": "scroll", "deltaY": 280, "steps": 5 },
+        { "type": "clickSelector", "selector": "[data-pedit=\"pau-291-3\"]", "waitMs": 700, "holdFrames": 4 },
+        { "type": "eval", "code": "(()=>{ ['#modalAdm .folha','#maCorpo'].forEach(sel=>{ const el=document.querySelector(sel); if(el) el.scrollTop=340; }); window.__svf.setInput(document.querySelector('#mpProp'),'Diretoria da Igreja'); window.__svf.setInput(document.querySelector('#mpApoio'),'apoiado em plenário'); window.__svf.setInput(document.querySelector('#mpNotas'),'O pastor explicou o cronograma e não houve objeções.'); })()", "waitMs": 900, "holdFrames": 7 },
+        { "type": "clickSelector", "selector": "#mpCancel", "waitMs": 450, "holdFrames": 3 },
+        { "type": "clickSelector", "selector": "#btnNovaPauta", "waitMs": 650, "holdFrames": 4 },
+        { "type": "eval", "code": "(()=>{ const t=document.querySelector('#mpTipo'); if(t){ t.value='informativo'; t.dispatchEvent(new Event('change')); } window.__svf.setInput(document.querySelector('#mpTit'),'Aviso: Leitura de Carta de Transferência'); })()", "waitMs": 750, "holdFrames": 7 },
+        { "type": "clickSelector", "selector": "#mpCancel", "waitMs": 400, "holdFrames": 3 }
+      ],
+      "captions": [
+        { "s": 0.02, "e": 0.36, "text": "Anote em 3 linhas: <strong>Proponente, Apoiamento</strong> e <strong>Resumo da Discussão</strong>" },
+        { "s": 0.38, "e": 0.70, "text": "Botões prontos para <strong>Substitutiva</strong>, <strong>Sobre a mesa</strong> e <strong>Abrir/Encerrar Votação</strong>" },
+        { "s": 0.72, "e": 0.97, "text": "Surgiu aviso na hora? <strong>+ Adicionar Pauta → Informativo (sem votação)</strong>" }
+      ]
+    },
+    {
+      "id": "din_03_encerrar_em_casa_teste",
+      "pill": "3 · Encerrar & Em Casa (5 Min)",
+      "titleHtml": "A Mágica do Rascunho e <strong>Modo Teste</strong>",
+      "subtitle": "Fecha o notebook na igreja e finaliza tranquila no dia seguinte",
+      "url": "http://127.0.0.1:3044/admin/",
+      "waitMs": 1100,
+      "voiceText": "No encerramento, ela anota quem fez a oração final, clica em Encerrar Sessão e pode fechar o notebook e ir tranquila para casa! No dia seguinte, em cinco minutinhos, abre Ata e PDF, clica em Gerar Rascunho Padrão IBJP e olha a mágica: abertura, quórum, valores por extenso, discussões, votos e encerramento já nascem montados no texto corrido oficial! Aí publica para Apreciação Prévia no WhatsApp — e se quiser treinar antes, basta criar uma Assembleia de Teste que depois pode ser apagada sem mexer na numeração oficial! Abraço fraterno, Pastor Rogerinho Ramos!",
+      "actions": [
+        { "type": "eval", "code": "(()=>{ if(document.querySelector('#secLogin') && document.querySelector('#secLogin').style.display!=='none'){ document.querySelector('#inpLogin').value='admin'; document.querySelector('#inpPass').value='ibjp2026'; document.querySelector('#btnLogin').click(); } })()", "waitMs": 950, "holdFrames": 2 },
+        { "type": "clickSelector", "selector": ".sb-item[data-tab=\"ata\"]", "waitMs": 650, "holdFrames": 3 },
+        { "type": "clickSelector", "selector": "#btnGerarRascunho", "waitMs": 900, "holdFrames": 8 },
+        { "type": "clickSelector", "selector": ".sb-item[data-tab=\"assembleia\"]", "waitMs": 650, "holdFrames": 3 },
+        { "type": "clickSelector", "selector": "#btnNovaAsm", "waitMs": 700, "holdFrames": 4 },
+        { "type": "clickSelector", "selector": "#mAsmTeste", "waitMs": 850, "holdFrames": 8 },
+        { "type": "clickSelector", "selector": "#mAsmCancel", "waitMs": 450, "holdFrames": 3 }
+      ],
+      "captions": [
+        { "s": 0.02, "e": 0.35, "text": "Anote <strong>Oração Final → Encerrar Sessão</strong> e vá tranquila para casa!" },
+        { "s": 0.37, "e": 0.70, "text": "No dia seguinte: <strong>Gerar Rascunho Padrão IBJP</strong> monta tudo sozinho em 1 clique" },
+        { "s": 0.72, "e": 0.98, "text": "Treine sem medo no <strong>🧪 Modo Teste / Simulação</strong> · Pr. Rogerinho Ramos" }
+      ]
+    }
+  ]
+}

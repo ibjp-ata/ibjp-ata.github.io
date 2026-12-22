@@ -433,11 +433,12 @@ async function main() {
       await snap('18_v13_email_backup_drive.png');
     }
 
-    // ── 5. GERAR 5 PDFs A4 VETORIAIS EM manuais/ ──
+    // ── 5. GERAR 6 PDFs A4 VETORIAIS EM manuais/ ──
     await cdp.send('Emulation.clearDeviceMetricsOverride');
     const pdfJobs = cap4Only
       ? [
           { guia: 'assinatura', file: '04_Guia_Assinatura_GovBr_e_Backup.pdf' },
+          { guia: 'dinamica', file: '05_Colinha_Dinamica_Ao_Vivo_Secretaria.pdf' },
           { guia: 'todos', file: 'Manual_Completo_Assembleias_IBJP.pdf' }
         ]
       : [
@@ -445,6 +446,7 @@ async function main() {
           { guia: 'mesario', file: '02_Guia_Mesario_Apoio_Presencial.pdf' },
           { guia: 'secretaria', file: '03_Guia_Secretaria_Diretoria_Admin.pdf' },
           { guia: 'assinatura', file: '04_Guia_Assinatura_GovBr_e_Backup.pdf' },
+          { guia: 'dinamica', file: '05_Colinha_Dinamica_Ao_Vivo_Secretaria.pdf' },
           { guia: 'todos', file: 'Manual_Completo_Assembleias_IBJP.pdf' }
         ];
 
