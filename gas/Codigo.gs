@@ -14,7 +14,7 @@
  *  5. Tudo Configurável: identidade, papel timbrado, logo, diretoria (7 cargos), regras do Estatuto e textos-base da Ata.
  */
 
-const VERSAO_GAS = '1.3.0';
+const VERSAO_GAS = '1.4.0';
 const TZ_BRASILIA = 'America/Sao_Paulo';
 const HASH_ITER = 2000;
 const LOCK_TIMEOUT_MS = 25000;
@@ -31,7 +31,7 @@ const ABAS = {
   membros: ['id', 'nome_completo', 'cpf', 'cpf_ult4', 'telefone_whatsapp', 'email', 'data_nascimento', 'status_ativo', 'cargo_igreja', 'perfil', 'updated_at'],
   perfis: ['id', 'nome', 'descricao', 'sistema', 'perms_json'],
   usuarios_admin: ['id', 'membro_id', 'nome', 'email', 'login', 'perfil', 'ativo', 'must_change_password', 'last_login_at', 'password_updated_at', 'password_hash'],
-  assembleias: ['id', 'numero_ata', 'tipo', 'titulo', 'data_assembleia', 'hora_1a_chamada', 'hora_2a_chamada', 'hora_encerramento', 'modalidade', 'modo_validacao', 'local_endereco', 'presidente_nome', 'presidente_cargo', 'secretario_nome', 'secretario_cargo', 'hino_abertura', 'oracao_abertura', 'oracao_encerramento', 'token_qrcode', 'codigo_sessao_pin', 'status', 'quorum_total', 'ata_texto_final', 'hash_conteudo_sha256', 'hash_pdf_sha256', 'pdf_drive_file_id', 'pdf_url', 'apreciacao_aberta', 'apreciacao_prazo', 'apreciacao_resumo', 'apreciacao_publicada_em', 'ata_travada', 'ata_status_assinatura', 'pdf_assinado_sec_url', 'pdf_assinado_final_url', 'pdf_cartorio_url', 'ata_aprovada_em', 'created_at', 'updated_at'],
+  assembleias: ['id', 'numero_ata', 'modo_teste', 'tipo', 'titulo', 'data_assembleia', 'hora_1a_chamada', 'hora_2a_chamada', 'hora_encerramento', 'modalidade', 'modo_validacao', 'local_endereco', 'presidente_nome', 'presidente_cargo', 'secretario_nome', 'secretario_cargo', 'hino_abertura', 'oracao_abertura', 'oracao_encerramento', 'token_qrcode', 'codigo_sessao_pin', 'status', 'quorum_total', 'ata_texto_final', 'hash_conteudo_sha256', 'hash_pdf_sha256', 'pdf_drive_file_id', 'pdf_url', 'apreciacao_aberta', 'apreciacao_prazo', 'apreciacao_resumo', 'apreciacao_publicada_em', 'ata_travada', 'ata_status_assinatura', 'pdf_assinado_sec_url', 'pdf_assinado_final_url', 'pdf_cartorio_url', 'ata_aprovada_em', 'created_at', 'updated_at'],
   presencas: ['id', 'assembleia_id', 'membro_id', 'membro_nome', 'cpf_mascarado', 'metodo_validacao', 'timestamp_brasilia', 'ip_address', 'user_agent', 'latitude', 'longitude', 'registrado_por_mesario_id', 'mesario_nome'],
   pautas: ['id', 'assembleia_id', 'ordem', 'categoria', 'titulo', 'descricao', 'dados_estruturados_json', 'tipo_voto', 'regra_aprovacao', 'somente_maiores_18', 'opcoes_json', 'status', 'resultado_resumo', 'aberta_em', 'encerrada_em'],
   votos: ['id', 'assembleia_id', 'pauta_id', 'opcao_escolhida', 'timestamp_brasilia', 'token_controle_unico', 'via_mesario', 'votante_nominal'],
@@ -354,6 +354,10 @@ function doPost(e) {
       if (!temPermissao_(sess, 'gerir_config') && sess.perfil !== 'admin') return jsonResp_({ ok: false, error: 'Permissão insuficiente (Backup Drive).' });
       return jsonResp_(executarBackupPlanilhaDrive_(sess, false));
     }
+    if (action === 'delete_assembleia_teste') {
+      if (!temPermissao_(sess, 'gerir_assembleias')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Excluir Simulação).' });
+      return jsonResp_(withScriptLock_(function () { return excluirAssembleiaTesteLocked_(sess, payload); }));
+    }
 
     return jsonResp_({ ok: false, error: 'Ação POST desconhecida: ' + action });
   } catch (err) {
@@ -451,6 +455,7 @@ function obterEstadoPublicoCached_(noCache) {
     assembleia: ativa ? {
       id: ativa.id,
       numero_ata: Number(ativa.numero_ata || 0),
+      modo_teste: bool_(ativa.modo_teste),
       tipo: ativa.tipo,
       titulo: ativa.titulo,
       data_assembleia: ativa.data_assembleia,
@@ -917,13 +922,15 @@ function salvarAssembleiaLocked_(sess, payload) {
   if (idx >= 0 && bool_(prev.ata_travada) && payload.ata_texto_final !== undefined && String(payload.ata_texto_final) !== String(prev.ata_texto_final || '')) {
     return { ok: false, error: 'Esta Ata está TRAVADA (já aprovada e assinada no Gov.br). Para qualquer correção excepcional, um Administrador deve destravá-la com registro em Auditoria.' };
   }
-  const numAta = Number(payload.numero_ata || prev.numero_ata || cfg.proximoNumeroAta || 291);
+  const modoTeste = idx >= 0 ? bool_(prev.modo_teste) : bool_(payload.modo_teste);
+  const numAta = modoTeste ? 0 : Number(payload.numero_ata || prev.numero_ata || cfg.proximoNumeroAta || 291);
 
   const obj = {
-    id: idx >= 0 ? prev.id : ('asm-' + numAta + '-' + Utilities.getUuid().slice(0, 6)),
+    id: idx >= 0 ? prev.id : ((modoTeste ? 'teste-' : ('asm-' + numAta + '-')) + Utilities.getUuid().slice(0, 6)),
     numero_ata: numAta,
+    modo_teste: modoTeste,
     tipo: payload.tipo === 'extraordinaria' ? 'extraordinaria' : 'ordinaria',
-    titulo: String(payload.titulo || ('Assembleia ' + (payload.tipo === 'extraordinaria' ? 'Extraordinária' : 'Ordinária') + ' — Ata nº ' + numAta)).trim(),
+    titulo: String(payload.titulo || (modoTeste ? 'Simulação / Treinamento da Secretaria' : ('Assembleia ' + (payload.tipo === 'extraordinaria' ? 'Extraordinária' : 'Ordinária') + ' — Ata nº ' + numAta))).trim(),
     data_assembleia: String(payload.data_assembleia || prev.data_assembleia || hojeBrasiliaISO_()).slice(0, 10),
     hora_1a_chamada: String(payload.hora_1a_chamada || prev.hora_1a_chamada || '09:00'),
     hora_2a_chamada: String(payload.hora_2a_chamada || prev.hora_2a_chamada || ''),
@@ -964,15 +971,64 @@ function salvarAssembleiaLocked_(sess, payload) {
   if (idx >= 0) lista[idx] = obj;
   else {
     lista.push(obj);
-    if (numAta >= Number(cfg.proximoNumeroAta || 291)) {
+    // REGRA JURÍDICA: Modo Teste NUNCA altera a numeração oficial de atas!
+    if (!modoTeste && numAta >= Number(cfg.proximoNumeroAta || 291)) {
       cfg.proximoNumeroAta = numAta + 1;
       salvarConfig_(cfg);
     }
   }
   escreverTabela_('assembleias', lista);
-  registrarAuditoria_(sess.nome, sess.perfil, 'assembleia', idx >= 0 ? 'ATUALIZAR_ASSEMBLEIA' : 'CRIAR_ASSEMBLEIA', 'Ata ' + obj.numero_ata, 'ok', obj.titulo, '');
+  registrarAuditoria_(
+    sess.nome, sess.perfil,
+    modoTeste ? 'teste' : 'assembleia',
+    modoTeste ? (idx >= 0 ? 'ATUALIZAR_ASSEMBLEIA_TESTE' : 'CRIAR_ASSEMBLEIA_TESTE') : (idx >= 0 ? 'ATUALIZAR_ASSEMBLEIA' : 'CRIAR_ASSEMBLEIA'),
+    modoTeste ? ('[TESTE] ' + obj.titulo) : ('Ata ' + obj.numero_ata),
+    'ok',
+    modoTeste ? 'Simulação / Treinamento (sem numeração oficial e sem validade jurídica)' : obj.titulo,
+    ''
+  );
   invalidarCachePublico_();
   return { ok: true, assembleia: obj };
+}
+
+function excluirAssembleiaTesteLocked_(sess, payload) {
+  const id = String(payload.assembleia_id || '').trim();
+  const assembleias = lerTabela_('assembleias');
+  const asm = assembleias.find(function (a) { return a.id === id; });
+  if (!asm) return { ok: false, error: 'Assembleia não encontrada.' };
+  if (!bool_(asm.modo_teste)) {
+    return { ok: false, error: 'Operação bloqueada: apenas Assembleias de TESTE/SIMULAÇÃO podem ser excluídas. Assembleias oficiais são permanentes por segurança jurídica.' };
+  }
+
+  const pautas = lerTabela_('pautas');
+  const presencas = lerTabela_('presencas');
+  const votos = lerTabela_('votos');
+  const apreciacoes = lerTabela_('apreciacoes');
+
+  const nPautas = pautas.filter(function (x) { return x.assembleia_id === id; }).length;
+  const nPres = presencas.filter(function (x) { return x.assembleia_id === id; }).length;
+  const nVotos = votos.filter(function (x) { return x.assembleia_id === id; }).length;
+  const nApr = apreciacoes.filter(function (x) { return x.assembleia_id === id; }).length;
+
+  escreverTabela_('pautas', pautas.filter(function (x) { return x.assembleia_id !== id; }));
+  escreverTabela_('presencas', presencas.filter(function (x) { return x.assembleia_id !== id; }));
+  escreverTabela_('votos', votos.filter(function (x) { return x.assembleia_id !== id; }));
+  escreverTabela_('apreciacoes', apreciacoes.filter(function (x) { return x.assembleia_id !== id; }));
+  escreverTabela_('assembleias', assembleias.filter(function (x) { return x.id !== id; }));
+
+  if (asm.pdf_drive_file_id) {
+    try { DriveApp.getFileById(asm.pdf_drive_file_id).setTrashed(true); } catch (e) {}
+  }
+
+  const cfg = lerConfig_();
+  registrarAuditoria_(
+    sess.nome, sess.perfil, 'teste', 'EXCLUIR_ASSEMBLEIA_TESTE',
+    '[TESTE] ' + asm.titulo, 'ok',
+    'Simulação encerrada e limpa (' + nPautas + ' pauta(s), ' + nPres + ' presença(s), ' + nVotos + ' voto(s), ' + nApr + ' apreciação(ões) de teste removidos). Sequência oficial intacta em Ata nº ' + (cfg.proximoNumeroAta || 291) + '.',
+    ''
+  );
+  invalidarCachePublico_();
+  return { ok: true, removidos: { pautas: nPautas, presencas: nPres, votos: nVotos, apreciacoes: nApr } };
 }
 
 function alterarStatusAssembleiaLocked_(sess, payload) {
@@ -1447,7 +1503,9 @@ function gerarPdfAtaLocked_(sess, payload) {
 
   // 2. Criação do Documento Google Docs (Papel Timbrado OU Texto Puro Cartorário configurável)
   const sufixoArq = modoEmissao === 'rascunho' ? '_RASCUNHO' : '_OFICIAL';
-  const nomeArq = 'ATA_' + asm.numero_ata + '_' + (cfg.shortName || 'IBJP') + '_' + String(asm.data_assembleia || '').slice(0, 10) + sufixoArq;
+  const nomeArq = bool_(asm.modo_teste)
+    ? ('TESTE_SIMULACAO_' + (cfg.shortName || 'IBJP') + '_' + String(asm.data_assembleia || '').slice(0, 10))
+    : ('ATA_' + asm.numero_ata + '_' + (cfg.shortName || 'IBJP') + '_' + String(asm.data_assembleia || '').slice(0, 10) + sufixoArq);
   const doc = DocumentApp.create(nomeArq);
   const body = doc.getBody();
   body.setMarginTop(54).setMarginBottom(54).setMarginLeft(60).setMarginRight(60);
@@ -1488,6 +1546,10 @@ function gerarPdfAtaLocked_(sess, payload) {
   }
 
   // Corpo principal da Ata
+  if (bool_(asm.modo_teste)) {
+    const pWarn = body.appendParagraph('⚠️ DOCUMENTO DE SIMULAÇÃO / TESTE DE TREINAMENTO — SEM VALIDADE JURÍDICA ⚠️');
+    pWarn.setAlignment(DocumentApp.HorizontalAlignment.CENTER).setFontFamily(fontName).setFontSize(10).setBold(true).setForegroundColor('#B45309');
+  }
   const pAta = body.appendParagraph(textoFinal);
   pAta.setAlignment(DocumentApp.HorizontalAlignment.JUSTIFY).setFontFamily(fontName).setFontSize(fontSize).setLineSpacing(1.35);
 

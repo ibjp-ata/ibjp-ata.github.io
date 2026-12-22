@@ -218,9 +218,9 @@
     </div>
   </div>
 
-  <script src="../shared/config.js?v=1.0.0"></script>
-  <script src="../shared/core.js?v=1.0.0"></script>
-  <script src="../shared/qrcode-mini.js?v=1.0.0"></script>
+  <script src="../shared/config.js?v=1.4.0"></script>
+  <script src="../shared/core.js?v=1.4.0"></script>
+  <script src="../shared/qrcode-mini.js?v=1.4.0"></script>
   <script>
     (function () {
       'use strict';
@@ -266,8 +266,8 @@
         }
         const asm = data.assembleia;
         const b = data.branding || {};
-        $('tTitulo').textContent = `Ata nº ${asm.numero_ata} — ${asm.titulo}`;
-        $('tSub').textContent = `${b.churchName || 'Igreja Batista no Jardim Paulista'} · ${ATA.fmtDateBR(asm.data_assembleia)} · ${asm.presidente_nome || ''}`;
+        $('tTitulo').textContent = asm.modo_teste ? `🧪 SIMULAÇÃO / TESTE — ${asm.titulo}` : `Ata nº ${asm.numero_ata} — ${asm.titulo}`;
+        $('tSub').textContent = `${asm.modo_teste ? 'AMBIENTE DE TREINAMENTO (SEM VALIDADE JURÍDICA) · ' : ''}${b.churchName || 'Igreja Batista no Jardim Paulista'} · ${ATA.fmtDateBR(asm.data_assembleia)} · ${asm.presidente_nome || ''}`;
         $('tStatus').textContent = asm.status === 'aberta' ? 'SESSÃO ABERTA' : asm.status.toUpperCase();
 
         // Monta link de acesso rápido para o QR Code (com PIN incluso se disponível no public_state ou URL)

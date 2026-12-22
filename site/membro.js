@@ -116,7 +116,8 @@
 
     $('secAssembleia').style.display = 'block';
     const tipoLabel = asm.tipo === 'extraordinaria' ? 'Extraordinária' : 'Ordinária';
-    $('bdgAta').textContent = `Ata nº ${asm.numero_ata} · ${tipoLabel}`;
+    $('bdgAta').textContent = asm.modo_teste ? '🧪 TESTE / SIMULAÇÃO · SEM VALIDADE JURÍDICA' : `Ata nº ${asm.numero_ata} · ${tipoLabel}`;
+    $('bdgAta').className = asm.modo_teste ? 'badge warn' : 'badge brand';
     const modLabels = { presencial: 'Presencial', hibrida: 'Híbrida', online: 'Online' };
     $('bdgModalidade').textContent = modLabels[asm.modalidade] || asm.modalidade;
     $('txtAsmTitulo').textContent = asm.titulo;

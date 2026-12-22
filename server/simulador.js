@@ -397,6 +397,7 @@ function getPublicState() {
       token_qrcode: ativa.token_qrcode,
       status: ativa.status,
       presencas_count: presencasCount,
+      modo_teste: Boolean(ativa.modo_teste),
       hash_conteudo_sha256: ativa.hash_conteudo_sha256 || '',
       pdf_url: ativa.pdf_url || ''
     } : null,
@@ -974,12 +975,14 @@ async function dispatchPost(body, clientIp) {
       const id = String(payload.id || '').trim();
       const idx = id ? db.assembleias.findIndex(a => a.id === id) : -1;
       const prev = idx >= 0 ? db.assembleias[idx] : {};
-      const numAta = Number(payload.numero_ata || prev.numero_ata || cfg.proximoNumeroAta || 291);
+      const modoTeste = idx >= 0 ? Boolean(prev.modo_teste) : Boolean(payload.modo_teste);
+      const numAta = modoTeste ? 0 : Number(payload.numero_ata || prev.numero_ata || cfg.proximoNumeroAta || 291);
       const obj = {
-        id: idx >= 0 ? prev.id : (`asm-${numAta}-${crypto.randomBytes(3).toString('hex')}`),
+        id: idx >= 0 ? prev.id : (`${modoTeste ? 'teste' : ('asm-' + numAta)}-${crypto.randomBytes(3).toString('hex')}`),
         numero_ata: numAta,
+        modo_teste: modoTeste,
         tipo: payload.tipo === 'extraordinaria' ? 'extraordinaria' : 'ordinaria',
-        titulo: String(payload.titulo || `Assembleia ${payload.tipo === 'extraordinaria' ? 'Extraordinária' : 'Ordinária'} — Ata nº ${numAta}`).trim(),
+        titulo: String(payload.titulo || (modoTeste ? 'Simulação / Treinamento da Secretaria' : `Assembleia ${payload.tipo === 'extraordinaria' ? 'Extraordinária' : 'Ordinária'} — Ata nº ${numAta}`)).trim(),
         data_assembleia: String(payload.data_assembleia || prev.data_assembleia || agoraBrasiliaISO().slice(0, 10)).slice(0, 10),
         hora_1a_chamada: String(payload.hora_1a_chamada || prev.hora_1a_chamada || '09:00'),
         hora_2a_chamada: String(payload.hora_2a_chamada != null ? payload.hora_2a_chamada : (prev.hora_2a_chamada || '')),
@@ -1009,10 +1012,41 @@ async function dispatchPost(body, clientIp) {
       if (idx >= 0) db.assembleias[idx] = obj;
       else {
         db.assembleias.push(obj);
-        if (numAta >= Number(cfg.proximoNumeroAta || 291)) cfg.proximoNumeroAta = numAta + 1;
+        if (!modoTeste && numAta >= Number(cfg.proximoNumeroAta || 291)) cfg.proximoNumeroAta = numAta + 1;
       }
+      addAudit(
+        sess.nome, sess.perfil,
+        modoTeste ? 'teste' : 'assembleia',
+        modoTeste ? (idx >= 0 ? 'ATUALIZAR_ASSEMBLEIA_TESTE' : 'CRIAR_ASSEMBLEIA_TESTE') : (idx >= 0 ? 'ATUALIZAR_ASSEMBLEIA' : 'CRIAR_ASSEMBLEIA'),
+        modoTeste ? `[TESTE] ${obj.titulo}` : `Ata ${obj.numero_ata}`,
+        'ok',
+        modoTeste ? 'Simulação / Treinamento (sem numeração oficial)' : obj.titulo,
+        clientIp
+      );
       saveDb(db);
       return { ok: true, assembleia: obj };
+    });
+  }
+
+  if (action === 'delete_assembleia_teste') {
+    if (!temPermissao(sess, 'gerir_assembleias')) return { ok: false, error: 'Permissão insuficiente.' };
+    return withLock(() => {
+      const id = String(payload.assembleia_id || '').trim();
+      const asm = db.assembleias.find(a => a.id === id);
+      if (!asm) return { ok: false, error: 'Assembleia não encontrada.' };
+      if (!asm.modo_teste) return { ok: false, error: 'Apenas Assembleias de TESTE/SIMULAÇÃO podem ser excluídas. Assembleias oficiais são permanentes.' };
+      const nPautas = db.pautas.filter(x => x.assembleia_id === id).length;
+      const nPres = db.presencas.filter(x => x.assembleia_id === id).length;
+      const nVotos = db.votos.filter(x => x.assembleia_id === id).length;
+      const nApr = (db.apreciacoes || []).filter(x => x.assembleia_id === id).length;
+      db.pautas = db.pautas.filter(x => x.assembleia_id !== id);
+      db.presencas = db.presencas.filter(x => x.assembleia_id !== id);
+      db.votos = db.votos.filter(x => x.assembleia_id !== id);
+      db.apreciacoes = (db.apreciacoes || []).filter(x => x.assembleia_id !== id);
+      db.assembleias = db.assembleias.filter(x => x.id !== id);
+      addAudit(sess.nome, sess.perfil, 'teste', 'EXCLUIR_ASSEMBLEIA_TESTE', `[TESTE] ${asm.titulo}`, 'ok', `Simulação limpa (${nPautas} pautas, ${nPres} presenças, ${nVotos} votos, ${nApr} apreciações removidos). Sequência oficial intacta em Ata nº ${db.config.proximoNumeroAta}.`, clientIp);
+      saveDb(db);
+      return { ok: true, removidos: { pautas: nPautas, presencas: nPres, votos: nVotos, apreciacoes: nApr } };
     });
   }
 

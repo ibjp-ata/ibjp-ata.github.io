@@ -164,7 +164,7 @@
     const asms = (st.boot && st.boot.assembleias) || [];
     const sel = $('selAssembleia');
     sel.innerHTML = asms.length
-      ? asms.slice().reverse().map(a => `<option value="${ATA.escH(a.id)}">Ata nº ${a.numero_ata} — ${ATA.escH(a.titulo)} [${a.status.toUpperCase()}]</option>`).join('')
+      ? asms.slice().reverse().map(a => `<option value="${ATA.escH(a.id)}">${a.modo_teste ? '🧪 [TESTE] ' : `Ata nº ${a.numero_ata} — `}${ATA.escH(a.titulo)} [${a.status.toUpperCase()}]</option>`).join('')
       : '<option value="">Nenhuma assembleia criada</option>';
     if (st.selectedAsmId) sel.value = st.selectedAsmId;
 
@@ -190,8 +190,32 @@
       return;
     }
 
+    const alTeste = $('alertaModoTeste');
+    if (alTeste) {
+      if (asm.modo_teste) {
+        alTeste.style.display = 'flex';
+        alTeste.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><i class="bi bi-cone-striped" style="font-size:20px"></i><div><strong>AMBIENTE DE TESTE / SIMULAÇÃO (SEM VALIDADE JURÍDICA)</strong><div style="font-size:12px">Esta sessão não consome a numeração oficial de atas e fica marcada como <code>[TESTE]</code> na Auditoria. Ao terminar o treinamento, clique ao lado para limpar tudo!</div></div></div>${hasPerm('gerir_assembleias') ? '<button type="button" class="btn danger sm" id="btnExcluirTeste"><i class="bi bi-trash3-fill"></i> Excluir Teste e Limpar Dados</button>' : ''}`;
+        if ($('btnExcluirTeste')) {
+          $('btnExcluirTeste').onclick = async () => {
+            if (!confirm(`Excluir esta Assembleia de TESTE ("${asm.titulo}") e limpar todas as pautas, presenças, votos e apreciações simuladas?\n\n(O Log de Auditoria permanecerá registrado provando que era um treinamento e sua numeração oficial de atas continua intacta!)`)) return;
+            try {
+              const res = await ATA.apiPost('delete_assembleia_teste', { assembleia_id: asm.id });
+              st.selectedAsmId = '';
+              ATA.toast(`Simulação limpa! (${res.removidos.presencas} presenças e ${res.removidos.votos} votos de teste removidos; Auditoria preservada.)`, 'ok', 6000);
+              await loadBootstrap(true);
+            } catch (err) { ATA.toast(err.message, 'bad', 6000); }
+          };
+        }
+      } else {
+        alTeste.style.display = 'none';
+        alTeste.innerHTML = '';
+      }
+    }
+
     $('boxPinBanner').style.display = 'flex';
-    $('bnTipoAta').textContent = `ATA Nº ${asm.numero_ata} · ${asm.tipo === 'extraordinaria' ? 'ASSEMBLEIA EXTRAORDINÁRIA' : 'ASSEMBLEIA ORDINÁRIA'} · ${String(asm.modalidade || 'hibrida').toUpperCase()}`;
+    $('bnTipoAta').textContent = asm.modo_teste
+      ? `🧪 SIMULAÇÃO / TESTE (SEM VALIDADE JURÍDICA) · ${String(asm.modalidade || 'hibrida').toUpperCase()}`
+      : `ATA Nº ${asm.numero_ata} · ${asm.tipo === 'extraordinaria' ? 'ASSEMBLEIA EXTRAORDINÁRIA' : 'ASSEMBLEIA ORDINÁRIA'} · ${String(asm.modalidade || 'hibrida').toUpperCase()}`;
     $('bnTitulo').textContent = asm.titulo;
     $('bnSub').textContent = `${ATA.fmtDateBR(asm.data_assembleia)} · 1ª ch. ${asm.hora_1a_chamada || '—'}${asm.hora_2a_chamada ? ` · 2ª ch. ${asm.hora_2a_chamada}` : ''} · Pres.: ${asm.presidente_nome || '—'}`;
     $('bnPin').textContent = asm.codigo_sessao_pin || '------';
@@ -345,10 +369,17 @@
       codigo_sessao_pin: String(Math.floor(100000 + Math.random() * 900000))
     };
 
-    openModal(asm ? `Editar Ata nº ${a.numero_ata}` : 'Nova Assembleia', `
+    openModal(asm ? (a.modo_teste ? 'Editar Simulação / Teste' : `Editar Ata nº ${a.numero_ata}`) : 'Nova Assembleia', `
       <form id="frmAsmModal">
+        ${!asm ? `
+        <div class="f-group" style="margin-bottom:12px">
+          <label class="chk-card" style="border-color:var(--warn);background:var(--warn-bg);padding:10px 12px">
+            <input id="mAsmTeste" type="checkbox">
+            <span><strong>🧪 Assembleia de Teste / Simulação (Treinamento)</strong> — não usa nº de Ata oficial, fica identificada como <code>[TESTE]</code> na Auditoria e pode ser excluída e limpa em 1 clique depois!</span>
+          </label>
+        </div>` : (a.modo_teste ? '<div class="alert warn" style="margin-bottom:12px"><i class="bi bi-cone-striped"></i><div><strong>Modo Teste / Simulação:</strong> esta assembleia não usa numeração oficial e pode ser excluída após o treinamento.</div></div>' : '')}
         <div class="f-row">
-          <div class="f-group"><label>Número da Ata *</label><input id="mAsmNum" type="number" required value="${ATA.escH(a.numero_ata)}"></div>
+          <div class="f-group"><label>Número da Ata *</label><input id="mAsmNum" type="number" required value="${ATA.escH(a.numero_ata)}" ${a.modo_teste ? 'disabled' : ''}></div>
           <div class="f-group"><label>Tipo *</label>
             <select id="mAsmTipo">
               <option value="ordinaria" ${a.tipo === 'ordinaria' ? 'selected' : ''}>Ordinária (Art. 5º § 1º)</option>
@@ -401,12 +432,25 @@
     `);
 
     $('mAsmCancel').onclick = closeModal;
+    if ($('mAsmTeste')) {
+      const origNum = a.numero_ata;
+      const origTit = a.titulo;
+      $('mAsmTeste').onchange = () => {
+        const on = $('mAsmTeste').checked;
+        $('mAsmNum').disabled = on;
+        $('mAsmNum').value = on ? 0 : origNum;
+        if (on && $('mAsmTit').value === origTit) $('mAsmTit').value = 'Simulação / Treinamento da Secretaria (TESTE)';
+        else if (!on && $('mAsmTit').value.includes('Simulação / Treinamento')) $('mAsmTit').value = origTit;
+      };
+    }
     $('frmAsmModal').onsubmit = async e => {
       e.preventDefault();
       try {
+        const isTeste = Boolean(a.modo_teste || ($('mAsmTeste') && $('mAsmTeste').checked));
         const res = await ATA.apiPost('save_assembleia', {
           id: a.id || '',
-          numero_ata: Number($('mAsmNum').value),
+          modo_teste: isTeste,
+          numero_ata: isTeste ? 0 : Number($('mAsmNum').value),
           tipo: $('mAsmTipo').value,
           titulo: $('mAsmTit').value.trim(),
           data_assembleia: $('mAsmData').value,
