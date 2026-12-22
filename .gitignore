@@ -8,6 +8,8 @@ data/db-local.json
 data/secrets-local.json
 tutorial-video/saida-*/
 tutorial-video/_demo-data/
+tutorial-video/prontos-youtube/
+tutorial-video/capas/
 tutorial-video/*.mp4
 tutorial-video/*.wav
 tutorial-video/*.pdf
