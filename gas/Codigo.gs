@@ -14,7 +14,7 @@
  *  5. Tudo Configurável: identidade, papel timbrado, logo, diretoria (7 cargos), regras do Estatuto e textos-base da Ata.
  */
 
-const VERSAO_GAS = '1.2.0';
+const VERSAO_GAS = '1.2.1';
 const TZ_BRASILIA = 'America/Sao_Paulo';
 const HASH_ITER = 2000;
 const LOCK_TIMEOUT_MS = 25000;
@@ -1700,7 +1700,10 @@ function resetarSenhaOperadorLocked_(sess, payload) {
   const u = users.find(function (x) { return x.id === userId; });
   if (!u) return { ok: false, error: 'Operador não encontrado.' };
 
-  const tempPass = 'IBJP-' + String(Math.floor(1000 + Math.random() * 9000)) + String.fromCharCode(65 + Math.floor(Math.random() * 26));
+  const customTemp = String(payload.temp_password || '').trim();
+  const tempPass = customTemp.length >= 6
+    ? customTemp
+    : ('IBJP-' + String(Math.floor(1000 + Math.random() * 9000)) + String.fromCharCode(65 + Math.floor(Math.random() * 26)));
   u.password_hash = hashSenha_(tempPass);
   u.must_change_password = true;
   u.password_updated_at = agoraBrasiliaISO_();

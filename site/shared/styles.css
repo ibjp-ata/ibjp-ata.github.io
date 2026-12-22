@@ -244,6 +244,8 @@ a { color: var(--brand); }
 .btn.pri:hover { background: var(--brand-dark); border-color: var(--brand-dark); color: #fff; }
 .btn.ok { background: #15803D; border-color: #15803D; color: #fff; }
 .btn.ok:hover { background: #166534; color: #fff; }
+.btn.zap { background: #16A34A; border-color: #16A34A; color: #fff; }
+.btn.zap:hover { background: #15803D; color: #fff; }
 .btn.warn { background: #D97706; border-color: #D97706; color: #fff; }
 .btn.warn:hover { background: #B45309; color: #fff; }
 .btn.pdf { background: #B91C1C; border-color: #B91C1C; color: #fff; }

@@ -379,6 +379,22 @@
     }, duration || 3600);
   }
 
+  function openWhatsApp(text) {
+    // Mantém TODOS os emojis oficiais do WhatsApp e todas as quebras de linha (\n) 100% íntegros!
+    const msg = String(text || '').replace(/\r\n/g, '\n').trim();
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(msg).catch(() => {});
+      }
+    } catch (_) {}
+    const isMobile = /Android|iPhone|iPad|iPod|Windows Phone/i.test(navigator.userAgent || '');
+    // No computador, abrir direto em web.whatsapp.com/send evita a página intermediária do api.whatsapp.com
+    // que pode corromper emojis ou quebras de linha no redirecionamento do Windows.
+    const base = isMobile ? 'https://api.whatsapp.com/send?text=' : 'https://web.whatsapp.com/send?text=';
+    window.open(base + encodeURIComponent(msg), '_blank', 'noopener');
+    toast('WhatsApp aberto! Mensagem com ícones e quebras também copiada (Ctrl+V).', 'ok', 4200);
+  }
+
   global.ATA = {
     MESES, MESES_CAP,
     pad, escH, onlyDigits, formatCPF, maskCPF, validateCPF, calcAge,
@@ -387,6 +403,6 @@
     applyBranding, darkenHex,
     resolveApiBase, isGasUrl,
     getAdminToken, setAdminToken, getMemberSession, setMemberSession,
-    apiGet, apiPost, detectPublicIp, requestGeoLocation, toast
+    apiGet, apiPost, detectPublicIp, requestGeoLocation, toast, openWhatsApp
   };
 })(window);

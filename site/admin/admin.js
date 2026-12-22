@@ -1111,6 +1111,73 @@
     };
   }
 
+  function genLocalTempPwd() {
+    const rawShort = ((st.boot && st.boot.config && st.boot.config.shortName) || 'IBJP')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5) || 'IBJP';
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let r = '';
+    for (let i = 0; i < 6; i++) r += chars[Math.floor(Math.random() * chars.length)];
+    return `${rawShort}-${r}`;
+  }
+
+  function showInviteReadyModal(info, titleLbl) {
+    const cfg = (st.boot && st.boot.config) || {};
+    const church = cfg.churchName || 'Igreja Batista no Jardim Paulista';
+    const short = cfg.shortName || 'IBJP';
+    const baseUrl = (cfg.publicUrl || (location.origin + location.pathname.replace(/admin\/.*$/, ''))).replace(/\/$/, '');
+    const adminUrl = `${baseUrl}/admin/`;
+    const pubUrl = `${baseUrl}/`;
+    const perfObj = ((st.boot && st.boot.perfis) || []).find(p => p.id === info.perfil);
+    const roleTxt = info.perfilNome || (perfObj ? perfObj.nome : (info.perfil || 'Operador'));
+    const msgReady = [
+      `⛪ *${church} (${short})*`,
+      `Olá, *${info.nome}*! Segue seu acesso ao *Painel de Assembleias e Atas*:`,
+      '',
+      `🔐 *Painel Administrativo (Secretaria / Mesário):*`,
+      adminUrl,
+      '',
+      `📲 *App do Membro (Presença e Votação):*`,
+      pubUrl,
+      '',
+      `👤 *Usuário:* ${info.login}`,
+      `🔑 *Senha de 1º acesso:* ${info.temp_password}`,
+      `🛡️ *Perfil:* ${roleTxt}`,
+      '',
+      `🔒 _Por segurança, ao entrar pela primeira vez o sistema pedirá para você criar sua própria senha pessoal._`
+    ].join('\n');
+
+    openModal(titleLbl || 'Convite de Acesso Pronto!', `
+      <div class="alert warn" style="margin-bottom:12px">
+        <i class="bi bi-shield-lock-fill" style="font-size:18px"></i>
+        <div><strong>Importante:</strong> esta senha temporária é exibida <strong>apenas agora</strong>. Na planilha foi salvo somente o <strong>hash criptografado</strong>, e no próximo acesso o usuário criará a própria senha pessoal.</div>
+      </div>
+      <div style="background:var(--bg-subtle);border:2px dashed var(--brand);border-radius:14px;padding:14px;text-align:center;margin:10px 0">
+        <div style="font-size:10.5px;color:var(--mut);text-transform:uppercase;font-weight:700">Usuário &amp; Senha Temporária</div>
+        <div style="font-size:14.5px;font-weight:700;margin-top:4px">Login: <code>${ATA.escH(info.login)}</code></div>
+        <div style="font-size:26px;font-weight:800;letter-spacing:2px;font-family:monospace;color:var(--brand);margin-top:4px">${ATA.escH(info.temp_password)}</div>
+        ${info.email_enviado ? '<div style="font-size:11.5px;color:var(--ok);margin-top:6px"><i class="bi bi-envelope-check-fill"></i> Também enviada automaticamente para o e-mail do operador.</div>' : ''}
+      </div>
+      <div class="f-group">
+        <label for="txtInviteMsg">Mensagem Pronta (você pode ajustar antes de enviar)</label>
+        <textarea id="txtInviteMsg" rows="9" style="font-size:12.5px;line-height:1.5">${ATA.escH(msgReady)}</textarea>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button type="button" class="btn zap" style="flex:1" id="btnZapInvite"><i class="bi bi-whatsapp"></i> Enviar no WhatsApp</button>
+        <button type="button" class="btn pri" style="flex:1" id="btnCopyInvite"><i class="bi bi-clipboard"></i> Copiar Mensagem</button>
+        ${info.email ? `<a class="btn" style="flex:1" href="mailto:${encodeURIComponent(info.email)}?subject=${encodeURIComponent(`[${short}] Seu acesso ao Painel de Assembleias`)}&body=${encodeURIComponent(msgReady.replace(/\*/g, '').replace(/_/g, ''))}"><i class="bi bi-envelope"></i> Abrir E-mail</a>` : ''}
+      </div>
+    `);
+    $('btnCopyInvite').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText($('txtInviteMsg').value);
+        ATA.toast('Mensagem de acesso copiada!', 'ok');
+      } catch (_) {
+        prompt('Copie a mensagem:', $('txtInviteMsg').value);
+      }
+    };
+    $('btnZapInvite').onclick = () => ATA.openWhatsApp($('txtInviteMsg').value);
+  }
+
   function renderOperadoresTable() {
     const tbody = $('tbodyOperadores');
     if (!tbody || !st.boot) return;
@@ -1129,7 +1196,7 @@
           <td style="font-size:11.5px">${ATA.escH(String(u.last_login_at || '—').replace('T', ' ').slice(0, 19))}</td>
           <td style="white-space:nowrap">
             <button class="btn sm" data-opedit="${ATA.escH(u.id)}" title="Editar"><i class="bi bi-pencil"></i></button>
-            <button class="btn sm" data-opreset="${ATA.escH(u.id)}" title="Gerar senha temporária"><i class="bi bi-key"></i> Resetar</button>
+            <button class="btn sm" data-opreset="${ATA.escH(u.id)}" title="Definir/gerar senha temporária e abrir mensagem pronta"><i class="bi bi-send"></i> Enviar / Resetar</button>
           </td>
         </tr>
       `;
@@ -1138,41 +1205,84 @@
       btn.onclick = () => openOperadorModal(list.find(x => x.id === btn.dataset.opedit));
     });
     tbody.querySelectorAll('[data-opreset]').forEach(btn => {
-      btn.onclick = async () => {
+      btn.onclick = () => {
         const u = list.find(x => x.id === btn.dataset.opreset);
         if (!u) return;
         const pObj = perfMap.get(u.perfil);
         const podeEmail = Boolean(u.email && pObj && pObj.perms && pObj.perms.receber_email_otp);
-        const enviarEmail = podeEmail && confirm(`Gerar senha temporária para ${u.nome} (${u.login})?\n\nClique OK para também enviar por e-mail (${u.email}), ou Cancelar para cancelar a operação.`);
-        if (!podeEmail && !confirm(`Gerar senha temporária para ${u.nome} (${u.login})?\n(Este perfil não dispara e-mail automático; a senha temporária será exibida na tela para você entregar.)`)) return;
-        try {
-          const res = await ATA.apiPost('admin_reset_password', { user_id: u.id, enviar_email: enviarEmail });
-          openModal('Senha Temporária Gerada', `
-            <div class="alert ok" style="margin-bottom:12px"><i class="bi bi-key-fill"></i><div>Entregue a senha abaixo ao operador. No próximo login, o sistema obrigará a criação de uma senha pessoal.</div></div>
-            <div style="padding:14px;border-radius:12px;background:var(--bg-subtle);border:1.5px dashed var(--brand);text-align:center">
-              <div style="font-size:12px;color:var(--mut)">Login: <strong>${ATA.escH(res.login)}</strong></div>
-              <div style="font-size:24px;font-weight:800;font-family:monospace;letter-spacing:.12em;color:var(--brand);margin-top:4px">${ATA.escH(res.temp_password)}</div>
-              ${res.email_enviado ? '<div style="font-size:11.5px;color:var(--ok);margin-top:6px">Também enviada para o e-mail do operador.</div>' : ''}
+        const suggested = genLocalTempPwd();
+        openModal(`Enviar / Resetar Acesso — ${u.nome}`, `
+          <div class="alert ok" style="margin-bottom:12px">
+            <i class="bi bi-shield-check" style="font-size:18px"></i>
+            <div>Como as senhas salvas na planilha são <strong>criptografadas e irreversíveis</strong>, para enviar um acesso ou ajudar quem esqueceu a senha basta gerar/definir uma <strong>senha temporária</strong> abaixo. Ao entrar, a pessoa criará a própria senha pessoal!</div>
+          </div>
+          <form id="frmRstOp">
+            <div class="f-group">
+              <label for="ruPwd">Nova Senha Temporária de 1º Acesso * (mín. 6 caracteres)</label>
+              <div style="display:flex;gap:6px">
+                <input id="ruPwd" type="text" required minlength="6" value="${ATA.escH(suggested)}" style="font-weight:700;letter-spacing:1px;font-family:monospace">
+                <button type="button" class="btn sm" id="btnRuGen" title="Gerar outra senha"><i class="bi bi-shuffle"></i></button>
+              </div>
             </div>
-          `);
-          await loadBootstrap(true);
-          renderOperadoresTable();
-        } catch (err) { ATA.toast(err.message, 'bad'); }
+            ${podeEmail ? `
+            <div class="f-group" style="margin-top:8px">
+              <label class="chk-card">
+                <input id="ruSendEm" type="checkbox" checked>
+                <span>Enviar também por e-mail automaticamente (${ATA.escH(u.email)})</span>
+              </label>
+            </div>` : `
+            <div class="alert info" style="margin-top:8px;font-size:12px">
+              <i class="bi bi-whatsapp"></i>
+              <div>Este perfil não dispara e-mail automático (proteção de cota Gmail). No próximo passo você já envia a mensagem pronta pelo <strong>WhatsApp</strong> ou copia em 1 clique!</div>
+            </div>`}
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+              <button type="button" class="btn" id="btnRuCancel">Cancelar</button>
+              <button type="submit" class="btn pri"><i class="bi bi-key"></i> Salvar &amp; Gerar Mensagem Pronta</button>
+            </div>
+          </form>
+        `);
+        $('btnRuCancel').onclick = closeModal;
+        $('btnRuGen').onclick = () => { $('ruPwd').value = genLocalTempPwd(); };
+        $('frmRstOp').onsubmit = async e => {
+          e.preventDefault();
+          const pwd = $('ruPwd').value.trim();
+          const enviarEmail = Boolean($('ruSendEm') && $('ruSendEm').checked);
+          try {
+            const res = await ATA.apiPost('admin_reset_password', {
+              user_id: u.id,
+              temp_password: pwd,
+              enviar_email: enviarEmail
+            });
+            await loadBootstrap(true);
+            renderOperadoresTable();
+            showInviteReadyModal({
+              nome: u.nome,
+              login: res.login || u.login,
+              email: u.email || '',
+              perfil: u.perfil,
+              perfilNome: pObj ? pObj.nome : u.perfil,
+              temp_password: res.temp_password || pwd,
+              email_enviado: Boolean(res.email_enviado)
+            }, 'Senha Temporária Gerada — Envie ao Usuário');
+          } catch (err) { ATA.toast(err.message, 'bad'); }
+        };
       };
     });
   }
 
   function openOperadorModal(op) {
+    const isNew = !op;
     const u = op || { nome: '', login: '', email: '', perfil: 'mesario', ativo: true };
     const perfis = (st.boot && st.boot.perfis) || [];
-    openModal(op ? `Editar Operador (${u.login})` : 'Novo Operador / Usuário do Painel', `
+    const suggested = isNew ? genLocalTempPwd() : '';
+    openModal(op ? `Editar Operador (${u.login})` : 'Novo Operador — Acesso ao Painel', `
       <form id="frmOpModal">
         <div class="f-row">
-          <div class="f-group"><label>Nome *</label><input id="opNome" type="text" required value="${ATA.escH(u.nome)}"></div>
-          <div class="f-group"><label>Login *</label><input id="opLogin" type="text" required value="${ATA.escH(u.login)}"></div>
+          <div class="f-group"><label>Nome Completo *</label><input id="opNome" type="text" required placeholder="Ex.: Irmã Mariseuma, Pr. Edson" value="${ATA.escH(u.nome)}"></div>
+          <div class="f-group"><label>Usuário (Login) *</label><input id="opLogin" type="text" required placeholder="Ex.: mariseuma, mesario2" value="${ATA.escH(u.login)}"></div>
         </div>
         <div class="f-row">
-          <div class="f-group"><label>E-mail (usado para OTP apenas se o perfil autorizar)</label><input id="opEmail" type="email" value="${ATA.escH(u.email || '')}"></div>
+          <div class="f-group"><label>E-mail (OTP apenas se o perfil autorizar)</label><input id="opEmail" type="email" placeholder="opcional@email.com" value="${ATA.escH(u.email || '')}"></div>
           <div class="f-group"><label>Perfil de Permissões *</label>
             <select id="opPerfil">
               ${perfis.map(p => `<option value="${ATA.escH(p.id)}" ${u.perfil === p.id ? 'selected' : ''}>${ATA.escH(p.nome)}${p.perms && p.perms.receber_email_otp ? ' (OTP ✓)' : ''}</option>`).join('')}
@@ -1180,32 +1290,58 @@
           </div>
         </div>
         <div class="f-row">
-          <div class="f-group"><label>${op ? 'Nova Senha (deixe em branco para manter)' : 'Senha Inicial (mín. 6 caracteres) *'}</label><input id="opPass" type="password" ${op ? '' : 'required minlength="6"'}></div>
+          <div class="f-group">
+            <label>${isNew ? 'Senha de 1º Acesso * (troca obrigatória no login)' : 'Nova Senha Temporária (deixe em branco para manter)'}</label>
+            <div style="display:flex;gap:6px">
+              <input id="opPass" type="${isNew ? 'text' : 'password'}" ${isNew ? 'required minlength="6"' : ''} value="${ATA.escH(suggested)}" style="${isNew ? 'font-weight:700;letter-spacing:1px;font-family:monospace' : ''}">
+              ${isNew ? '<button type="button" class="btn sm" id="btnOpGen" title="Gerar outra senha"><i class="bi bi-shuffle"></i></button>' : ''}
+            </div>
+          </div>
           <div class="f-group" style="justify-content:flex-end"><label class="chk-card"><input id="opAtivo" type="checkbox" ${u.ativo !== false ? 'checked' : ''}> Operador Ativo</label></div>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
           <button type="button" class="btn" id="opCancel">Cancelar</button>
-          <button type="submit" class="btn pri"><i class="bi bi-save"></i> Salvar Operador</button>
+          <button type="submit" class="btn pri"><i class="bi ${isNew ? 'bi-person-check' : 'bi-save'}"></i> ${isNew ? 'Criar Operador & Gerar Mensagem' : 'Salvar Operador'}</button>
         </div>
       </form>
     `);
     $('opCancel').onclick = closeModal;
+    if ($('btnOpGen')) $('btnOpGen').onclick = () => { $('opPass').value = genLocalTempPwd(); };
     $('frmOpModal').onsubmit = async e => {
       e.preventDefault();
+      const nome = $('opNome').value.trim();
+      const login = $('opLogin').value.trim().toLowerCase();
+      const email = $('opEmail').value.trim();
+      const perfil = $('opPerfil').value;
+      const password = $('opPass').value.trim();
       try {
         await ATA.apiPost('save_usuario_admin', {
           id: u.id || '',
-          nome: $('opNome').value.trim(),
-          login: $('opLogin').value.trim().toLowerCase(),
-          email: $('opEmail').value.trim(),
-          perfil: $('opPerfil').value,
-          password: $('opPass').value,
+          nome,
+          login,
+          email,
+          perfil,
+          password,
+          must_change_password: Boolean(password),
           ativo: $('opAtivo').checked
         });
-        closeModal();
-        ATA.toast('Operador salvo com senha criptografada!', 'ok');
         await loadBootstrap(true);
         renderOperadoresTable();
+        if (password) {
+          const pObj = ((st.boot && st.boot.perfis) || []).find(p => p.id === perfil);
+          showInviteReadyModal({
+            nome,
+            login,
+            email,
+            perfil,
+            perfilNome: pObj ? pObj.nome : perfil,
+            temp_password: password,
+            email_enviado: false
+          }, isNew ? 'Operador Criado — Envie o 1º Acesso' : 'Nova Senha Temporária — Envie ao Operador');
+        } else {
+          closeModal();
+          ATA.toast('Operador atualizado com sucesso!', 'ok');
+        }
       } catch (err) { ATA.toast(err.message, 'bad'); }
     };
   }

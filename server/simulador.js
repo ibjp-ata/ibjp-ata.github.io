@@ -1133,7 +1133,10 @@ async function dispatchPost(body, clientIp) {
     return withLock(() => {
       const u = db.usuarios_admin.find(x => x.id === String(payload.user_id || ''));
       if (!u) return { ok: false, error: 'Operador não encontrado.' };
-      const tempPass = 'IBJP-' + String(Math.floor(1000 + Math.random() * 9000)) + String.fromCharCode(65 + Math.floor(Math.random() * 26));
+      const customTemp = String(payload.temp_password || '').trim();
+      const tempPass = customTemp.length >= 6
+        ? customTemp
+        : ('IBJP-' + String(Math.floor(1000 + Math.random() * 9000)) + String.fromCharCode(65 + Math.floor(Math.random() * 26)));
       u.password_hash = hashSenha(tempPass);
       u.must_change_password = true;
       u.password_updated_at = agoraBrasiliaISO();
