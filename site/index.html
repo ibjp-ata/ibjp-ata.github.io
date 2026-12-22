@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="shared/styles.css?v=1.0.0">
+  <link rel="stylesheet" href="shared/styles.css?v=1.2.0">
   <script>
     (function () {
       try {
@@ -233,6 +233,45 @@
   </header>
 
   <main class="wrap">
+    <!-- Apreciação Prévia da Ata (Leitura Mobile + 1-Toque Concordância / Parecer) -->
+    <section class="card entra" id="secApreciacao" style="display:none;border-top:5px solid var(--brand)">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <span class="badge brand" id="aprBdgAta">Apreciação Prévia · Ata nº —</span>
+        <span class="badge ok" id="aprBdgStats">0 leituras confirmadas</span>
+      </div>
+      <h2 id="aprTitulo" style="margin:0 0 4px;font-size:18px;font-weight:800">—</h2>
+      <div id="aprPrazo" style="font-size:12.5px;color:var(--warn);font-weight:600;margin-bottom:10px"></div>
+
+      <div id="aprResumoBox" class="alert info" style="display:none;margin-bottom:12px"></div>
+
+      <div id="aprTexto" style="background:var(--bg-subtle);border:1px solid var(--borda);border-radius:12px;padding:16px 18px;font-size:14.5px;line-height:1.65;text-align:justify;white-space:pre-line;max-height:55vh;overflow-y:auto"></div>
+
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--borda)" id="aprAcoesBox">
+        <div style="font-size:13px;font-weight:700;margin-bottom:8px">Confirmar leitura ou sugerir correção (1 toque):</div>
+        <div class="f-group" style="margin-bottom:10px">
+          <label for="aprCpf">Seu CPF cadastrado na IBJP *</label>
+          <input id="aprCpf" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00">
+        </div>
+        <div id="aprMsg" class="alert" style="display:none;margin-bottom:10px"></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));gap:10px">
+          <button type="button" id="btnAprConcordo" class="btn ok lg"><i class="bi bi-check-circle-fill"></i> Li e estou de acordo</button>
+          <button type="button" id="btnAprAbrirParecer" class="btn warn lg"><i class="bi bi-pencil-square"></i> Sugerir correção / parecer</button>
+        </div>
+        <div id="aprParecerWrap" style="display:none;margin-top:12px">
+          <div class="f-group">
+            <label for="aprComentario">Qual trecho ou dado precisa de correção? *</label>
+            <textarea id="aprComentario" rows="3" placeholder="Ex: No item 3, o sobrenome correto é..."></textarea>
+          </div>
+          <button type="button" id="btnAprEnviarParecer" class="btn pri lg block"><i class="bi bi-send-fill"></i> Enviar Parecer para a Secretaria</button>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <a id="aprPdfLink" href="#" target="_blank" rel="noopener" class="btn sm" style="display:none"><i class="bi bi-file-earmark-pdf"></i> Baixar PDF Oficial</a>
+        <button type="button" id="btnAprVoltarAsm" class="btn sm ghost"><i class="bi bi-arrow-left"></i> Ir para Assembleia ao Vivo</button>
+      </div>
+    </section>
+
     <!-- Banner da Assembleia Ativa -->
     <section class="asm-banner entra" id="secAssembleia">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
@@ -404,8 +443,8 @@
     </div>
   </div>
 
-  <script src="shared/config.js?v=1.0.0"></script>
-  <script src="shared/core.js?v=1.0.0"></script>
-  <script src="membro.js?v=1.0.0"></script>
+  <script src="shared/config.js?v=1.2.0"></script>
+  <script src="shared/core.js?v=1.2.0"></script>
+  <script src="membro.js?v=1.2.0"></script>
 </body>
 </html>

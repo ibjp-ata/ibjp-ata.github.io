@@ -14,7 +14,7 @@
  *  5. Tudo Configurável: identidade, papel timbrado, logo, diretoria (7 cargos), regras do Estatuto e textos-base da Ata.
  */
 
-const VERSAO_GAS = '1.1.1';
+const VERSAO_GAS = '1.2.0';
 const TZ_BRASILIA = 'America/Sao_Paulo';
 const HASH_ITER = 2000;
 const LOCK_TIMEOUT_MS = 25000;
@@ -24,16 +24,18 @@ const PROP_KEY_PEPPER = 'ATA_IBJP_PASSWORD_PEPPER';
 const PROP_KEY_GEMINI = 'ATA_IBJP_GEMINI_API_KEY';
 const PROP_KEY_GEMINI_MODEL = 'ATA_IBJP_GEMINI_MODEL';
 const PROP_KEY_DRIVE_FOLDER = 'ATA_IBJP_DRIVE_FOLDER_ID';
-const GEMINI_AUTO_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+// Fila padrão ouro gratuita do calendario-ibjp (prioriza flash-lite com maior cota free e evita 2.0)
+const GEMINI_AUTO_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.1-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
 
 const ABAS = {
   membros: ['id', 'nome_completo', 'cpf', 'cpf_ult4', 'telefone_whatsapp', 'email', 'data_nascimento', 'status_ativo', 'cargo_igreja', 'perfil', 'updated_at'],
   perfis: ['id', 'nome', 'descricao', 'sistema', 'perms_json'],
   usuarios_admin: ['id', 'membro_id', 'nome', 'email', 'login', 'perfil', 'ativo', 'must_change_password', 'last_login_at', 'password_updated_at', 'password_hash'],
-  assembleias: ['id', 'numero_ata', 'tipo', 'titulo', 'data_assembleia', 'hora_1a_chamada', 'hora_2a_chamada', 'hora_encerramento', 'modalidade', 'modo_validacao', 'local_endereco', 'presidente_nome', 'presidente_cargo', 'secretario_nome', 'secretario_cargo', 'hino_abertura', 'oracao_abertura', 'oracao_encerramento', 'token_qrcode', 'codigo_sessao_pin', 'status', 'quorum_total', 'ata_texto_final', 'hash_conteudo_sha256', 'hash_pdf_sha256', 'pdf_drive_file_id', 'pdf_url', 'created_at', 'updated_at'],
+  assembleias: ['id', 'numero_ata', 'tipo', 'titulo', 'data_assembleia', 'hora_1a_chamada', 'hora_2a_chamada', 'hora_encerramento', 'modalidade', 'modo_validacao', 'local_endereco', 'presidente_nome', 'presidente_cargo', 'secretario_nome', 'secretario_cargo', 'hino_abertura', 'oracao_abertura', 'oracao_encerramento', 'token_qrcode', 'codigo_sessao_pin', 'status', 'quorum_total', 'ata_texto_final', 'hash_conteudo_sha256', 'hash_pdf_sha256', 'pdf_drive_file_id', 'pdf_url', 'apreciacao_aberta', 'apreciacao_prazo', 'apreciacao_resumo', 'apreciacao_publicada_em', 'created_at', 'updated_at'],
   presencas: ['id', 'assembleia_id', 'membro_id', 'membro_nome', 'cpf_mascarado', 'metodo_validacao', 'timestamp_brasilia', 'ip_address', 'user_agent', 'latitude', 'longitude', 'registrado_por_mesario_id', 'mesario_nome'],
   pautas: ['id', 'assembleia_id', 'ordem', 'categoria', 'titulo', 'descricao', 'dados_estruturados_json', 'tipo_voto', 'regra_aprovacao', 'somente_maiores_18', 'opcoes_json', 'status', 'resultado_resumo', 'aberta_em', 'encerrada_em'],
   votos: ['id', 'assembleia_id', 'pauta_id', 'opcao_escolhida', 'timestamp_brasilia', 'token_controle_unico', 'via_mesario', 'votante_nominal'],
+  apreciacoes: ['id', 'assembleia_id', 'numero_ata', 'membro_id', 'membro_nome', 'cpf_mascarado', 'tipo', 'comentario', 'status', 'resposta_secretaria', 'timestamp_brasilia'],
   auditoria: ['timestamp_brasilia', 'ator', 'perfil', 'categoria', 'acao', 'alvo', 'status', 'detalhe', 'ip_address'],
   configuracoes: ['chave', 'valor_json']
 };
@@ -91,7 +93,7 @@ function defaultPerfis_() {
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('Assembleias IBJP')
-    .addItem('1. Criar / verificar as 9 abas da planilha', 'configurarPlanilhaAtaIBJP')
+    .addItem('1. Criar / verificar as 10 abas da planilha', 'configurarPlanilhaAtaIBJP')
     .addItem('2. Criar / resetar Admin inicial (admin / ibjp2026)', 'criarAdminInicialPrompt')
     .addSeparator()
     .addItem('3. Verificar cota diária de e-mail (Gmail)', 'mostrarCotaEmail')
@@ -198,6 +200,10 @@ function doGet(e) {
       const noCache = e && e.parameter && e.parameter.nocache === '1';
       return jsonResp_(obterEstadoPublicoCached_(noCache));
     }
+    if (action === 'apreciacao_ata') {
+      const ataParam = (e && e.parameter && (e.parameter.ata || e.parameter.id)) || '';
+      return jsonResp_(obterAtaParaApreciacao_(ataParam));
+    }
     return jsonResp_({ ok: false, error: 'Ação GET inválida: ' + action });
   } catch (err) {
     return jsonResp_({ ok: false, error: err.message || String(err) });
@@ -220,6 +226,9 @@ function doPost(e) {
     }
     if (action === 'registrar_voto') {
       return jsonResp_(withScriptLock_(function () { return registrarVotoLocked_(payload); }));
+    }
+    if (action === 'registrar_apreciacao') {
+      return jsonResp_(withScriptLock_(function () { return registrarApreciacaoLocked_(payload); }));
     }
 
     // ── AUTENTICAÇÃO ADMIN / MESÁRIO ──
@@ -258,6 +267,10 @@ function doPost(e) {
     if (action === 'import_membros') {
       if (!temPermissao_(sess, 'gerir_membros')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Importar Membros).' });
       return jsonResp_(withScriptLock_(function () { return importarMembrosLocked_(sess, payload); }));
+    }
+    if (action === 'delete_membro') {
+      if (!temPermissao_(sess, 'gerir_membros')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Excluir Membro).' });
+      return jsonResp_(withScriptLock_(function () { return excluirMembroLocked_(sess, payload); }));
     }
 
     // Assembleias & Pautas
@@ -314,6 +327,18 @@ function doPost(e) {
     if (action === 'gerar_pdf_ata') {
       if (!temPermissao_(sess, 'gerir_ata_pdf')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Emitir PDF SHA-256).' });
       return jsonResp_(withScriptLock_(function () { return gerarPdfAtaLocked_(sess, payload); }));
+    }
+    if (action === 'publicar_apreciacao') {
+      if (!temPermissao_(sess, 'gerir_ata_pdf')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Publicar Ata para Apreciação).' });
+      return jsonResp_(withScriptLock_(function () { return publicarApreciacaoLocked_(sess, payload); }));
+    }
+    if (action === 'atualizar_parecer') {
+      if (!temPermissao_(sess, 'gerir_ata_pdf')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Responder Parecer).' });
+      return jsonResp_(withScriptLock_(function () { return atualizarParecerLocked_(sess, payload); }));
+    }
+    if (action === 'extrair_financeiro_ia') {
+      if (!temPermissao_(sess, 'gerir_assembleias')) return jsonResp_({ ok: false, error: 'Permissão insuficiente (Importar Financeiro).' });
+      return jsonResp_(extrairFinanceiroComGemini_(payload));
     }
 
     return jsonResp_({ ok: false, error: 'Ação POST desconhecida: ' + action });
@@ -774,6 +799,7 @@ function montarBootstrapAdmin_(sess) {
     assembleias: assembleias,
     pautas: pautas,
     presencas: presencas,
+    apreciacoes: lerTabela_('apreciacoes'),
     votos_resumo: votosResumo,
     usuarios_admin: temPermissao_(sessAtual, 'gerir_operadores') ? usuarios : [],
     auditoria: temPermissao_(sessAtual, 'ver_auditoria') ? auditoria : []
@@ -1058,6 +1084,15 @@ function gerarRascunhoAta_(assembleiaId) {
     vPauta.forEach(function (v) { contagem[v.opcao_escolhida] = (contagem[v.opcao_escolhida] || 0) + 1; });
 
     let corpo = num + '. ' + p.titulo + ': ';
+    const ritoParts = [];
+    if (d && d.substitutiva_de) ritoParts.push('Proposta substitutiva referente a ' + d.substitutiva_de + '.');
+    if (d && d.proponente) {
+      ritoParts.push('Foi proposto por ' + d.proponente + (d.apoiamento ? (', ' + d.apoiamento) : '') + '.');
+    } else if (d && d.apoiamento) {
+      ritoParts.push('Proposta ' + d.apoiamento + '.');
+    }
+    if (ritoParts.length) corpo += ritoParts.join(' ') + ' ';
+
     if (p.categoria === 'financeiro' && d && d.entradas !== undefined) {
       const fmtFin = function (lbl, val) { return lbl + ': ' + fmtMoneyGas_(val) + ' (' + valorPorExtensoGas_(val) + ')'; };
       corpo += fmtFin('Entradas', d.entradas) + '; '
@@ -1072,7 +1107,13 @@ function gerarRascunhoAta_(assembleiaId) {
       corpo += p.descricao.replace(/\s+/g, ' ').trim() + ' ';
     }
 
-    if (p.tipo_voto !== 'informativo') {
+    if (d && d.notas_discussao) {
+      corpo += String(d.notas_discussao).replace(/\s+/g, ' ').trim() + ' ';
+    }
+
+    if (d && d.sobre_a_mesa) {
+      corpo += 'Após discussão, foi deliberado que este assunto permaneça sobre a mesa para análise mais apurada, ficando a decisão para a próxima assembleia.';
+    } else if (p.tipo_voto !== 'informativo') {
       if (vPauta.length > 0) {
         const resumoOpcoes = Object.keys(contagem).map(function (k) { return contagem[k] + ' voto(s) para "' + k + '"'; }).join(', ');
         const tipoTxt = p.tipo_voto === 'secreto' ? 'em escrutínio secreto' : 'em votação aberta';
@@ -1098,37 +1139,231 @@ function gerarRascunhoAta_(assembleiaId) {
   return { ok: true, texto: texto.replace(/\s{2,}/g, ' ').trim() };
 }
 
-function revisarAtaComGemini_(payload) {
-  const textoBase = String(payload.texto || '').trim();
-  if (!textoBase) return { ok: false, error: 'Informe o texto da Ata para revisão.' };
+// ── GEMINI FREE-TIER AUTO-DISCOVERY (MESMO PADRÃO DO calendario-ibjp) ────────
+function descobrirModelosGeminiAtivos_(apiKey) {
+  try {
+    const r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey), { method: 'get', muteHttpExceptions: true });
+    if (r.getResponseCode() >= 400) return [];
+    const j = JSON.parse(r.getContentText() || '{}');
+    const cands = (j.models || [])
+      .filter(function (m) { return Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.indexOf('generateContent') >= 0; })
+      .map(function (m) { return String(m.name || '').replace(/^models\//, ''); })
+      .filter(function (id) { return /^gemini-/i.test(id) && /flash/i.test(id) && !/(image|tts|audio|live|robotics|customtools|computer|exp|1\.0|1\.5|2\.0)/i.test(id); });
+    cands.sort(function (a, b) {
+      const liteA = /flash-lite/i.test(a) ? 0 : 1;
+      const liteB = /flash-lite/i.test(b) ? 0 : 1;
+      if (liteA !== liteB) return liteA - liteB;
+      return b.localeCompare(a);
+    });
+    return cands.slice(0, 4);
+  } catch (e) {
+    return [];
+  }
+}
+
+function chamarGeminiSeguro_(parts, wantJson) {
   const props = PropertiesService.getScriptProperties();
   const apiKey = props.getProperty(PROP_KEY_GEMINI);
   if (!apiKey) return { ok: false, error: 'Chave Gemini API não configurada em Configurações → IA.' };
 
-  const pref = props.getProperty(PROP_KEY_GEMINI_MODEL) || 'auto';
+  const rawPref = String(props.getProperty(PROP_KEY_GEMINI_MODEL) || 'auto').trim();
+  const pref = (!rawPref || rawPref === 'auto' || /^gemini-2\.0/i.test(rawPref)) ? 'auto' : rawPref;
+  const genCfg = { temperature: 0.1 };
+  if (wantJson) genCfg.responseMimeType = 'application/json';
+  const reqBody = JSON.stringify({ contents: [{ parts: parts }], generationConfig: genCfg });
+
+  const tried = {};
   const queue = (pref === 'auto' ? [] : [pref]).concat(GEMINI_AUTO_MODELS);
+  let chosenModel = '';
+  let json = null;
+  let lastErr = '';
+
+  function tentar_(lista) {
+    for (let i = 0; i < lista.length; i++) {
+      const m = lista[i];
+      if (!m || tried[m]) continue;
+      tried[m] = true;
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent?key=' + encodeURIComponent(apiKey);
+      const resp = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: reqBody });
+      const code = resp.getResponseCode();
+      let parsed = {};
+      try { parsed = JSON.parse(resp.getContentText() || '{}'); } catch (e) {}
+      if (code < 400 && parsed.candidates && parsed.candidates.length) {
+        chosenModel = m;
+        json = parsed;
+        return true;
+      }
+      const errMsg = (parsed.error && parsed.error.message) || ('HTTP ' + code);
+      lastErr = m + ': ' + errMsg;
+      if (code === 400 && /API key not valid/i.test(errMsg)) {
+        throw new Error('Chave Gemini API inválida. Verifique em Configurações → IA.');
+      }
+    }
+    return false;
+  }
+
+  if (!tentar_(queue)) {
+    tentar_(descobrirModelosGeminiAtivos_(apiKey));
+  }
+  if (!json || !json.candidates) {
+    return { ok: false, error: 'Nenhum modelo Gemini gratuito respondeu agora (' + lastErr + ').' };
+  }
+  const out = json.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join('').trim();
+  return { ok: true, engine: chosenModel + (pref === 'auto' ? ' · auto' : ''), text: out };
+}
+
+function revisarAtaComGemini_(payload) {
+  const textoBase = String(payload.texto || '').trim();
+  if (!textoBase) return { ok: false, error: 'Informe o texto da Ata para revisão.' };
   const prompt = 'Você é o redator oficial de atas da Igreja Batista no Jardim Paulista (Várzea Paulista/SP).\n'
     + 'Revise ortografia, concordância e fluidez jurídica do texto abaixo mantendo-o em TEXTO CORRIDO CONTÍNUO (sem quebras de parágrafo, padrão de livro de atas cartorário).\n'
     + 'REGRA CRÍTICA: NUNCA altere nomes próprios, datas, horários, números de ata, quantidades de membros, valores financeiros nem resultados de votação.\n'
     + 'Devolva apenas o texto revisado final, sem comentários.\n\nTEXTO:\n' + textoBase;
+  const res = chamarGeminiSeguro_([{ text: prompt }], false);
+  if (!res.ok) return res;
+  return { ok: true, engine: res.engine, texto: res.text };
+}
 
-  const reqBody = JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1 } });
-  let lastErr = '';
-  for (let i = 0; i < queue.length; i++) {
-    const m = queue[i];
-    if (!m) continue;
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent?key=' + encodeURIComponent(apiKey);
-    const resp = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: reqBody });
-    const code = resp.getResponseCode();
-    let parsed = {};
-    try { parsed = JSON.parse(resp.getContentText() || '{}'); } catch (e) {}
-    if (code < 400 && parsed.candidates && parsed.candidates.length) {
-      const out = parsed.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join('').trim();
-      return { ok: true, engine: m, texto: out };
-    }
-    lastErr = m + ': HTTP ' + code;
+function extrairFinanceiroComGemini_(payload) {
+  const prompt = 'Extraia do relatório financeiro da Tesouraria da IBJP APENAS os totais consolidados da Movimentação Financeira (ignore a lista individual de saídas/CPFs) e responda SOMENTE JSON válido:\n'
+    + '{"mesReferencia":"Novembro de 2026","entradas":0.00,"saldoAnterior":0.00,"saidas":0.00,"saldoTransportar":0.00}\n'
+    + 'Use números decimais com ponto (ex: 13137.50). Se algum campo não existir, devolva null.';
+  const parts = [{ text: prompt }];
+  if (payload.text) parts.push({ text: 'TEXTO DO RELATÓRIO:\n' + String(payload.text).slice(0, 12000) });
+  if (payload.fileBase64 && payload.mimeType) parts.push({ inline_data: { mime_type: String(payload.mimeType), data: String(payload.fileBase64) } });
+  const res = chamarGeminiSeguro_(parts, true);
+  if (!res.ok) return res;
+  const clean = res.text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+  const parsed = parseJsonSafe_(clean, null);
+  if (!parsed) return { ok: false, error: 'Não foi possível ler os números do relatório com a IA.' };
+  return { ok: true, engine: res.engine, dados: parsed };
+}
+
+// ── EXCLUSÃO SEGURA DE MEMBRO (BLOQUEIA SE JÁ TEM PRESENÇA EM ATA) ───────────
+function excluirMembroLocked_(sess, payload) {
+  const id = String(payload.id || '').trim();
+  if (!id) return { ok: false, error: 'ID do membro obrigatório.' };
+  const pres = lerTabela_('presencas');
+  if (pres.some(function (p) { return p.membro_id === id; })) {
+    return { ok: false, error: 'Este membro já possui presença registrada em ata oficial. Para preservar o histórico jurídico, altere o status para INATIVO em vez de excluir.' };
   }
-  return { ok: false, error: 'Nenhum modelo Gemini respondeu agora (' + lastErr + ').' };
+  const lista = lerTabela_('membros');
+  const alvo = lista.find(function (m) { return m.id === id; });
+  if (!alvo) return { ok: false, error: 'Membro não encontrado.' };
+  escreverTabela_('membros', lista.filter(function (m) { return m.id !== id; }));
+  registrarAuditoria_(sess.nome, sess.perfil, 'membros', 'EXCLUIR_MEMBRO', alvo.nome_completo, 'ok', 'Cadastro removido (sem histórico em atas)', '');
+  invalidarCachePublico_();
+  return { ok: true };
+}
+
+// ── APRECIAÇÃO PRÉVIA DA ATA (LEITURA MOBILE + CONCORDÂNCIA + PARECERES) ─────
+function obterAtaParaApreciacao_(ataParam) {
+  const cfg = lerConfig_();
+  const asms = lerTabela_('assembleias');
+  const key = String(ataParam || '').trim();
+  let asm = null;
+  if (key) {
+    asm = asms.find(function (a) { return a.id === key || String(a.numero_ata) === key; });
+  } else {
+    asm = asms.slice().reverse().find(function (a) { return bool_(a.apreciacao_aberta); });
+  }
+  if (!asm || (!bool_(asm.apreciacao_aberta) && !key)) {
+    return { ok: true, branding: { churchName: cfg.churchName, shortName: cfg.shortName, cityState: cfg.cityState, primaryColor: cfg.primaryColor, primaryDark: cfg.primaryDark, accentColor: cfg.accentColor, logoLight: cfg.logoLight }, ata: null };
+  }
+  const aprs = lerTabela_('apreciacoes').filter(function (x) { return x.assembleia_id === asm.id; });
+  const concordancias = aprs.filter(function (x) { return x.tipo === 'concordancia'; }).length;
+  const pareceres = aprs.filter(function (x) { return x.tipo === 'parecer'; }).length;
+  return {
+    ok: true,
+    branding: { churchName: cfg.churchName, shortName: cfg.shortName, cityState: cfg.cityState, primaryColor: cfg.primaryColor, primaryDark: cfg.primaryDark, accentColor: cfg.accentColor, logoLight: cfg.logoLight },
+    ata: {
+      id: asm.id,
+      numero_ata: Number(asm.numero_ata || 0),
+      tipo: asm.tipo,
+      titulo: asm.titulo,
+      data_assembleia: asm.data_assembleia,
+      presidente_nome: asm.presidente_nome,
+      secretario_nome: asm.secretario_nome,
+      apreciacao_aberta: bool_(asm.apreciacao_aberta),
+      apreciacao_prazo: asm.apreciacao_prazo || '',
+      apreciacao_resumo: asm.apreciacao_resumo || '',
+      apreciacao_publicada_em: asm.apreciacao_publicada_em || '',
+      ata_texto_final: asm.ata_texto_final || '',
+      pdf_url: asm.pdf_url || '',
+      hash_conteudo_sha256: asm.hash_conteudo_sha256 || '',
+      concordancias_count: concordancias,
+      pareceres_count: pareceres
+    }
+  };
+}
+
+function registrarApreciacaoLocked_(payload) {
+  const cpf = onlyDigits_(payload.cpf);
+  const asmId = String(payload.assembleia_id || '').trim();
+  const tipo = payload.tipo === 'parecer' ? 'parecer' : 'concordancia';
+  const comentario = String(payload.comentario || '').trim().slice(0, 1200);
+  if (cpf.length !== 11) return { ok: false, error: 'Informe um CPF válido (11 dígitos) cadastrado na igreja.' };
+  if (tipo === 'parecer' && comentario.length < 5) return { ok: false, error: 'Descreva brevemente o ponto que precisa de correção.' };
+
+  const asm = lerTabela_('assembleias').find(function (a) { return a.id === asmId; });
+  if (!asm || !bool_(asm.apreciacao_aberta)) return { ok: false, error: 'O prazo de apreciação prévia desta Ata não está aberto.' };
+
+  const m = lerTabela_('membros').find(function (x) { return onlyDigits_(x.cpf) === cpf && bool_(x.status_ativo); });
+  if (!m) return { ok: false, error: 'CPF não encontrado no rol de membros ativos da IBJP.' };
+
+  const aprs = lerTabela_('apreciacoes');
+  if (tipo === 'concordancia' && aprs.some(function (x) { return x.assembleia_id === asm.id && x.membro_id === m.id && x.tipo === 'concordancia'; })) {
+    return { ok: true, already: true, message: 'Sua leitura e concordância já estavam registradas!' };
+  }
+
+  const row = {
+    id: 'apr-' + Utilities.getUuid().slice(0, 10),
+    assembleia_id: asm.id,
+    numero_ata: Number(asm.numero_ata || 0),
+    membro_id: m.id,
+    membro_nome: m.nome_completo,
+    cpf_mascarado: maskCpf_(cpf),
+    tipo: tipo,
+    comentario: comentario,
+    status: tipo === 'parecer' ? 'pendente' : 'registrado',
+    resposta_secretaria: '',
+    timestamp_brasilia: agoraBrasiliaISO_()
+  };
+  anexarLinha_('apreciacoes', row);
+  registrarAuditoria_(m.nome_completo, 'membro', 'apreciacao', tipo === 'parecer' ? 'PARECER_ATA' : 'CONCORDANCIA_ATA', 'Ata ' + asm.numero_ata, 'ok', tipo === 'parecer' ? 'Parecer enviado para secretaria' : 'Leitura confirmada', '');
+  return { ok: true, already: false, apreciacao: row, message: tipo === 'parecer' ? 'Parecer enviado com sucesso para a Secretaria!' : 'Leitura e concordância registradas com sucesso!' };
+}
+
+function publicarApreciacaoLocked_(sess, payload) {
+  const asmId = String(payload.assembleia_id || '').trim();
+  const lista = lerTabela_('assembleias');
+  const idx = lista.findIndex(function (a) { return a.id === asmId; });
+  if (idx < 0) return { ok: false, error: 'Assembleia não encontrada.' };
+  const abrir = payload.aberta !== false;
+  if (payload.ata_texto_final !== undefined) lista[idx].ata_texto_final = String(payload.ata_texto_final);
+  lista[idx].apreciacao_aberta = abrir;
+  lista[idx].apreciacao_prazo = String(payload.prazo || lista[idx].apreciacao_prazo || '').trim();
+  lista[idx].apreciacao_resumo = String(payload.resumo != null ? payload.resumo : (lista[idx].apreciacao_resumo || '')).trim();
+  if (abrir) lista[idx].apreciacao_publicada_em = agoraBrasiliaISO_();
+  lista[idx].updated_at = agoraBrasiliaISO_();
+  escreverTabela_('assembleias', lista);
+  registrarAuditoria_(sess.nome, sess.perfil, 'apreciacao', abrir ? 'PUBLICAR_APRECIACAO' : 'FECHAR_APRECIACAO', 'Ata ' + lista[idx].numero_ata, 'ok', 'Prazo: ' + lista[idx].apreciacao_prazo, '');
+  invalidarCachePublico_();
+  return { ok: true, assembleia: lista[idx] };
+}
+
+function atualizarParecerLocked_(sess, payload) {
+  const id = String(payload.id || '').trim();
+  const status = String(payload.status || 'atendido');
+  const resposta = String(payload.resposta_secretaria || '').trim();
+  const lista = lerTabela_('apreciacoes');
+  const idx = lista.findIndex(function (x) { return x.id === id; });
+  if (idx < 0) return { ok: false, error: 'Parecer não encontrado.' };
+  lista[idx].status = status;
+  lista[idx].resposta_secretaria = resposta;
+  escreverTabela_('apreciacoes', lista);
+  registrarAuditoria_(sess.nome, sess.perfil, 'apreciacao', 'ATUALIZAR_PARECER', id, 'ok', 'Status: ' + status, '');
+  return { ok: true };
 }
 
 // ── GERADOR OFICIAL DE PDF COM HASH SHA-256 NATIVO (Utilities.computeDigest) ─

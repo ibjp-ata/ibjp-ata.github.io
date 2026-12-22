@@ -61,7 +61,8 @@
       membros: 'Rol de Membros da IBJP',
       ata: 'Ata Oficial & Relatório PDF (SHA-256)',
       config: 'Configurações Gerais (Tudo Editável)',
-      auditoria: 'Log de Auditoria Jurídica'
+      auditoria: 'Log de Auditoria Jurídica',
+      ajuda: 'Ajuda & Manual Operacional IBJP'
     };
     $('topTitle').textContent = labels[tabId] || 'Secretaria IBJP';
     if (tabId === 'ata') renderAtaTab();
@@ -255,6 +256,7 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           ${!isInfo && !isAberta ? `<button class="btn ok sm" data-pstatus="${ATA.escH(p.id)}" data-st="aberta"><i class="bi bi-play-fill"></i> Abrir Votação</button>` : ''}
           ${!isInfo && isAberta ? `<button class="btn warn sm" data-pstatus="${ATA.escH(p.id)}" data-st="encerrada"><i class="bi bi-stop-fill"></i> Encerrar Votação</button>` : ''}
+          <button class="btn sm" data-psubst="${ATA.escH(p.id)}" title="Criar proposta substitutiva vinculada"><i class="bi bi-diagram-2"></i> Substitutiva</button>
           <button class="btn sm" data-pedit="${ATA.escH(p.id)}"><i class="bi bi-pencil"></i> Editar</button>
         </div>
       ` : '';
@@ -290,6 +292,23 @@
     });
     wrap.querySelectorAll('[data-pedit]').forEach(btn => {
       btn.onclick = () => openPautaModal(pautas.find(x => x.id === btn.dataset.pedit));
+    });
+    wrap.querySelectorAll('[data-psubst]').forEach(btn => {
+      btn.onclick = () => {
+        const orig = pautas.find(x => x.id === btn.dataset.psubst);
+        if (!orig) return;
+        openPautaModal({
+          ordem: pautas.length + 1,
+          categoria: orig.categoria,
+          titulo: `Proposta Substitutiva: ${orig.titulo}`,
+          descricao: '',
+          tipo_voto: orig.tipo_voto,
+          regra_aprovacao: orig.regra_aprovacao,
+          somente_maiores_18: orig.somente_maiores_18,
+          opcoes_json: orig.opcoes_json,
+          dados_estruturados_json: JSON.stringify({ substitutiva_de: `item ${orig.ordem} (${orig.titulo})` })
+        }, true);
+      };
     });
   }
 
@@ -414,7 +433,7 @@
     };
   }
 
-  function openPautaModal(pauta) {
+  function openPautaModal(pauta, isCloneNew) {
     const asm = getSelectedAsm();
     if (!asm) return ATA.toast('Selecione ou crie uma assembleia primeiro.', 'warn');
     const pautasAsm = (st.boot.pautas || []).filter(x => x.assembleia_id === asm.id);
@@ -429,18 +448,19 @@
       opcoes_json: JSON.stringify(['Aprovar', 'Rejeitar', 'Abster-se']),
       dados_estruturados_json: '{}'
     };
+    const isEdit = Boolean(pauta && pauta.id && !isCloneNew);
     const opcoesTxt = (() => { try { return JSON.parse(p.opcoes_json || '[]').join('\n'); } catch (_) { return 'Aprovar\nRejeitar\nAbster-se'; } })();
-    const dFin = (() => { try { return JSON.parse(p.dados_estruturados_json || '{}'); } catch (_) { return {}; } })();
+    const dEst = (() => { try { return JSON.parse(p.dados_estruturados_json || '{}'); } catch (_) { return {}; } })();
     const dir = (st.boot.config && st.boot.config.diretoria) || {};
 
-    openModal(pauta ? `Editar Pauta #${p.ordem}` : 'Nova Pauta da Ordem do Dia', `
+    openModal(isEdit ? `Editar Pauta #${p.ordem}` : 'Nova Pauta da Ordem do Dia', `
       <form id="frmPautaModal">
         <div class="f-row">
           <div class="f-group"><label>Ordem *</label><input id="mpOrdem" type="number" min="1" required value="${ATA.escH(p.ordem)}"></div>
           <div class="f-group"><label>Categoria</label>
             <select id="mpCat">
               <option value="ata_anterior" ${p.categoria === 'ata_anterior' ? 'selected' : ''}>Ata Anterior</option>
-              <option value="financeiro" ${p.categoria === 'financeiro' ? 'selected' : ''}>Relatório Financeiro (com Extenso)</option>
+              <option value="financeiro" ${p.categoria === 'financeiro' ? 'selected' : ''}>Relatório Financeiro (Importar PDF / Extenso)</option>
               <option value="movimentacao_membros" ${p.categoria === 'movimentacao_membros' ? 'selected' : ''}>Movimentação de Membros</option>
               <option value="deliberativo" ${p.categoria === 'deliberativo' ? 'selected' : ''}>Assunto Deliberativo</option>
               <option value="eleicao" ${p.categoria === 'eleicao' ? 'selected' : ''}>Eleição / Posse</option>
@@ -456,18 +476,36 @@
           </div>
         </div>
         <div class="f-group"><label>Título da Pauta *</label><input id="mpTit" type="text" required value="${ATA.escH(p.titulo)}" placeholder="Ex: Relatório financeiro do mês de novembro de 2026"></div>
-        <div class="f-group"><label>Descrição / Texto Base para a Ata</label><textarea id="mpDesc" rows="3">${ATA.escH(p.descricao)}</textarea></div>
+        <div class="f-group"><label>Descrição / Texto Base para a Ata</label><textarea id="mpDesc" rows="2">${ATA.escH(p.descricao)}</textarea></div>
 
-        <!-- Bloco estruturado para Relatório Financeiro (padrão atas-exemplos/) -->
-        <div id="boxFinFields" style="display:${p.categoria === 'financeiro' ? 'block' : 'none'};background:var(--bg-subtle);border:1px solid var(--borda);border-radius:12px;padding:12px;margin-bottom:12px">
-          <strong style="font-size:12.5px;color:var(--brand)">Campos do Relatório Financeiro (gerados por extenso automaticamente na Ata):</strong>
-          <div class="f-row" style="margin-top:8px">
-            <div class="f-group"><label>Entradas (R$)</label><input id="finEnt" type="number" step="0.01" value="${dFin.entradas ?? ''}"></div>
-            <div class="f-group"><label>Saldo Anterior (R$)</label><input id="finSalAnt" type="number" step="0.01" value="${dFin.saldoAnterior ?? ''}"></div>
-            <div class="f-group"><label>Saídas do Mês (R$)</label><input id="finSai" type="number" step="0.01" value="${dFin.saidas ?? ''}"></div>
+        <!-- Bloco estruturado para Relatório Financeiro + Importador 1-Clique do PDF da Tesouraria -->
+        <div id="boxFinFields" style="display:${p.categoria === 'financeiro' ? 'block' : 'none'};background:var(--bg-subtle);border:1.5px solid var(--borda);border-radius:12px;padding:12px;margin-bottom:12px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+            <strong style="font-size:12.5px;color:var(--brand)"><i class="bi bi-file-earmark-spreadsheet"></i> Relatório Financeiro (valores por extenso automáticos)</strong>
+            <label class="btn ok sm" style="cursor:pointer;margin:0"><i class="bi bi-file-earmark-pdf-fill"></i> Importar PDF da Tesouraria<input id="finPdfFile" type="file" accept=".pdf,image/*" style="display:none"></label>
           </div>
-          <div class="f-group" style="margin-bottom:6px"><label>Lido por (Tesoureiro/a)</label><input id="finPor" type="text" value="${ATA.escH(dFin.apresentadoPor || (`primeira tesoureira da igreja, ${dir.primeiroTesoureiro || ''}`))}"></div>
+          <div id="finImportStatus" style="display:none;margin-bottom:8px"></div>
+          <div class="f-row">
+            <div class="f-group"><label>Entradas (R$)</label><input id="finEnt" type="number" step="0.01" value="${dEst.entradas ?? ''}"></div>
+            <div class="f-group"><label>Saldo Anterior (R$)</label><input id="finSalAnt" type="number" step="0.01" value="${dEst.saldoAnterior ?? ''}"></div>
+            <div class="f-group"><label>Saídas do Mês (R$)</label><input id="finSai" type="number" step="0.01" value="${dEst.saidas ?? ''}"></div>
+          </div>
+          <div class="f-group" style="margin-bottom:6px"><label>Lido por (Tesoureiro/a)</label><input id="finPor" type="text" value="${ATA.escH(dEst.apresentadoPor || (`primeira tesoureira da igreja, ${dir.primeiroTesoureiro || ''}`))}"></div>
           <div id="finPreviewExt" style="font-size:11.5px;color:var(--txt2)"></div>
+        </div>
+
+        <!-- Rito Parlamentar Batista (Proponente, Apoiamento, Notas da Discussão, Sobre a Mesa) -->
+        <div style="background:var(--bg-subtle);border:1px solid var(--borda);border-radius:12px;padding:11px 12px;margin-bottom:12px">
+          <strong style="font-size:12px;color:var(--brand)"><i class="bi bi-chat-left-quote"></i> Rito Parlamentar Batista (opcional — entra automático na Ata):</strong>
+          <div class="f-row" style="margin-top:8px">
+            <div class="f-group"><label>Proponente (quem propôs)</label><input id="mpProp" type="text" value="${ATA.escH(dEst.proponente || '')}" placeholder="Ex: Diretoria, Pr. Edson ou nome do membro"></div>
+            <div class="f-group"><label>Apoiamento (falado em plenário)</label><input id="mpApoio" type="text" value="${ATA.escH(dEst.apoiamento || '')}" placeholder="Ex: apoiado em plenário"></div>
+          </div>
+          <div class="f-group"><label>Anotações da Discussão / Esclarecimentos (para a Ata)</label><textarea id="mpNotas" rows="2" placeholder="Ex: O presidente explicou o parcelamento em 3 vezes sem juros...">${ATA.escH(dEst.notas_discussao || '')}</textarea></div>
+          <div class="f-row">
+            <div class="f-group" style="margin:0"><label>Proposta Substitutiva de (opcional)</label><input id="mpSubstDe" type="text" value="${ATA.escH(dEst.substitutiva_de || '')}" placeholder="Ex: item 2.4"></div>
+            <div class="f-group" style="margin:0;justify-content:flex-end"><label class="chk-card"><input id="mpSobreMesa" type="checkbox" ${dEst.sobre_a_mesa ? 'checked' : ''}> Deixar sobre a mesa (adiar p/ próxima assembleia)</label></div>
+          </div>
         </div>
 
         <div class="f-row">
@@ -502,23 +540,69 @@
     ['finEnt', 'finSalAnt', 'finSai'].forEach(id => $(id).addEventListener('input', updateFinPrev));
     updateFinPrev();
     $('mpCat').onchange = () => { $('boxFinFields').style.display = $('mpCat').value === 'financeiro' ? 'block' : 'none'; };
+
+    // Importador 1-Clique do PDF da Tesouraria (zero tokens IA + prova real matemática)
+    if ($('finPdfFile')) {
+      $('finPdfFile').onchange = async e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const stBox = $('finImportStatus');
+        stBox.style.display = 'flex';
+        stBox.className = 'alert info';
+        stBox.innerHTML = '<i class="bi bi-hourglass-split"></i><div>Lendo totais consolidados do relatório da Tesouraria...</div>';
+        try {
+          const res = await window.ATAFinanceiro.importTreasuryFile(file);
+          const d = res.dados;
+          $('finEnt').value = d.entradas.toFixed(2);
+          $('finSalAnt').value = d.saldoAnterior.toFixed(2);
+          $('finSai').value = d.saidas.toFixed(2);
+          if (d.mesReferencia && (!$('mpTit').value.trim() || /^Relatório financeiro/i.test($('mpTit').value.trim()))) {
+            $('mpTit').value = `Relatório financeiro do mês de ${d.mesReferencia}`;
+          }
+          updateFinPrev();
+          if (d.conferenciaOk === true) {
+            stBox.className = 'alert ok';
+            stBox.innerHTML = `<i class="bi bi-check-circle-fill"></i><div><strong>✓ Conferência Matemática 100% OK</strong> (${ATA.escH(res.engine)}) — Saldo a transportar validado: <strong>${ATA.fmtMoneyBR(d.saldoTransportar)}</strong>.</div>`;
+          } else if (d.conferenciaOk === false) {
+            stBox.className = 'alert warn';
+            stBox.innerHTML = `<i class="bi bi-exclamation-triangle-fill"></i><div>Valores importados (${ATA.escH(res.engine)}), mas o saldo calculado (${ATA.fmtMoneyBR(d.saldoCalculado)}) difere do saldo no PDF (${ATA.fmtMoneyBR(d.saldoTransportar)}). Confira antes de salvar.</div>`;
+          } else {
+            stBox.className = 'alert ok';
+            stBox.innerHTML = `<i class="bi bi-check-circle-fill"></i><div>Valores extraídos com sucesso (${ATA.escH(res.engine)}). Confira abaixo antes de salvar.</div>`;
+          }
+          ATA.toast('Relatório da Tesouraria importado!', 'ok');
+        } catch (err) {
+          stBox.className = 'alert bad';
+          stBox.innerHTML = `<i class="bi bi-x-circle-fill"></i><div>${ATA.escH(err.message)}</div>`;
+        } finally {
+          e.target.value = '';
+        }
+      };
+    }
+
     $('mpCancel').onclick = closeModal;
 
     $('frmPautaModal').onsubmit = async e => {
       e.preventDefault();
-      let dadosEst = {};
+      let dadosEst = Object.assign({}, dEst, {
+        proponente: $('mpProp').value.trim(),
+        apoiamento: $('mpApoio').value.trim(),
+        notas_discussao: $('mpNotas').value.trim(),
+        substitutiva_de: $('mpSubstDe').value.trim(),
+        sobre_a_mesa: $('mpSobreMesa').checked
+      });
       if ($('mpCat').value === 'financeiro') {
         const ent = Number($('finEnt').value) || 0;
         const salAnt = Number($('finSalAnt').value) || 0;
         const sai = Number($('finSai').value) || 0;
         const totEnt = +(ent + salAnt).toFixed(2);
         const salTransp = +(totEnt - sai).toFixed(2);
-        dadosEst = { entradas: ent, saldoAnterior: salAnt, totalEntradas: totEnt, saidas: sai, saldoTransportar: salTransp, apresentadoPor: $('finPor').value.trim() };
+        Object.assign(dadosEst, { entradas: ent, saldoAnterior: salAnt, totalEntradas: totEnt, saidas: sai, saldoTransportar: salTransp, apresentadoPor: $('finPor').value.trim() });
       }
       const opcoes = $('mpOpcoes').value.split('\n').map(s => s.trim()).filter(Boolean);
       try {
         await ATA.apiPost('save_pauta', {
-          id: p.id || '',
+          id: isEdit ? p.id : '',
           assembleia_id: asm.id,
           ordem: Number($('mpOrdem').value) || 1,
           categoria: $('mpCat').value,
@@ -651,13 +735,27 @@
           <td>${ATA.fmtDateBR(m.data_nascimento) || '—'}${idade !== null ? ` <span class="badge ${idade >= 18 ? 'mut' : 'warn'}">${idade}a</span>` : ''}</td>
           <td>${ATA.escH(m.cargo_igreja || 'Membro')}</td>
           <td><span class="badge ${m.status_ativo !== false ? 'ok' : 'bad'}">${m.status_ativo !== false ? 'Ativo' : 'Inativo'}</span></td>
-          <td><button class="btn sm" data-medit="${ATA.escH(m.id)}"><i class="bi bi-pencil"></i></button></td>
+          <td style="white-space:nowrap">
+            <button class="btn sm" data-medit="${ATA.escH(m.id)}" title="Editar"><i class="bi bi-pencil"></i></button>
+            <button class="btn danger sm" data-mdel="${ATA.escH(m.id)}" title="Excluir cadastro (apenas erros sem histórico em atas)"><i class="bi bi-trash"></i></button>
+          </td>
         </tr>
       `;
     }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--mut)">Nenhum membro encontrado.</td></tr>';
 
     $('tbodyMembros').querySelectorAll('[data-medit]').forEach(btn => {
       btn.onclick = () => openMembroModal((st.boot.membros || []).find(x => x.id === btn.dataset.medit));
+    });
+    $('tbodyMembros').querySelectorAll('[data-mdel]').forEach(btn => {
+      btn.onclick = async () => {
+        const m = (st.boot.membros || []).find(x => x.id === btn.dataset.mdel);
+        if (!m || !confirm(`Excluir o cadastro de "${m.nome_completo}"?\n\n(Obs.: se o irmão saiu/transferiu e já participou de atas, prefira Editar → desmarcar "Membro Ativo" para preservar o histórico.)`)) return;
+        try {
+          await ATA.apiPost('delete_membro', { id: m.id });
+          ATA.toast('Cadastro excluído!', 'ok');
+          await loadBootstrap(true);
+        } catch (err) { ATA.toast(err.message, 'bad', 6000); }
+      };
     });
   }
 
@@ -759,7 +857,46 @@
     } else {
       box.innerHTML = `<div class="alert info"><i class="bi bi-info-circle"></i><div>Editando <strong>Ata nº ${asm.numero_ata} — ${ATA.escH(asm.titulo)}</strong>. Clique em <strong>Gerar Rascunho Padrão IBJP</strong>, revise como desejar e clique em <strong>Emitir PDF com SHA-256</strong>.</div></div>`;
     }
+    renderApreciacaoAdmin(asm);
     renderAtaPreview();
+  }
+
+  function renderApreciacaoAdmin(asm) {
+    if (!asm || !$('tbodyApreciacoes')) return;
+    $('inpAprPrazo').value = asm.apreciacao_prazo || 'até sábado às 21h';
+    if (!$('inpAprResumo').value || $('inpAprResumo').dataset.asmId !== asm.id) {
+      const pautasAsm = (st.boot.pautas || []).filter(p => p.assembleia_id === asm.id).sort((a, b) => Number(a.ordem || 0) - Number(b.ordem || 0));
+      $('inpAprResumo').value = asm.apreciacao_resumo || pautasAsm.slice(0, 5).map(p => `• ${p.titulo}`).join('\n');
+      $('inpAprResumo').dataset.asmId = asm.id;
+    }
+    if ($('lnkVerApr')) $('lnkVerApr').href = `../?apreciar=${encodeURIComponent(asm.numero_ata)}`;
+
+    const aprs = (st.boot.apreciacoes || []).filter(x => x.assembleia_id === asm.id);
+    const conc = aprs.filter(x => x.tipo === 'concordancia');
+    const pars = aprs.filter(x => x.tipo === 'parecer');
+    $('bdgAprConcAdm').textContent = `${conc.length} leitura(s) confirmada(s)`;
+    $('bdgAprParAdm').textContent = `${pars.length} parecer(es)`;
+
+    $('tbodyApreciacoes').innerHTML = aprs.length ? aprs.slice().reverse().map(x => `
+      <tr>
+        <td><strong>${ATA.escH(x.membro_nome)}</strong><div style="font-size:11px;color:var(--mut)">${ATA.escH(String(x.timestamp_brasilia || '').replace('T', ' ').slice(0, 16))}</div></td>
+        <td><span class="badge ${x.tipo === 'parecer' ? 'warn' : 'ok'}">${x.tipo === 'parecer' ? 'Sugestão / Parecer' : 'Li e concordo'}</span></td>
+        <td style="font-size:12px">${ATA.escH(x.comentario || '—')}</td>
+        <td><span class="badge ${x.status === 'atendido' || x.status === 'registrado' ? 'ok' : (x.status === 'pendente' ? 'warn' : 'mut')}">${ATA.escH(x.status)}</span></td>
+        <td>${x.tipo === 'parecer' && x.status === 'pendente' ? `<button class="btn ok sm" data-par-ok="${ATA.escH(x.id)}"><i class="bi bi-check2"></i> Atendido</button>` : '—'}</td>
+      </tr>
+    `).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--mut)">Nenhuma leitura ou parecer registrado ainda. Clique em "Publicar para Apreciação" e envie o link no WhatsApp!</td></tr>';
+
+    $('tbodyApreciacoes').querySelectorAll('[data-par-ok]').forEach(b => {
+      b.onclick = async () => {
+        try {
+          await ATA.apiPost('atualizar_parecer', { id: b.dataset.parOk, status: 'atendido' });
+          ATA.toast('Parecer marcado como atendido!', 'ok');
+          await loadBootstrap(true);
+          renderAtaTab();
+        } catch (err) { ATA.toast(err.message, 'bad'); }
+      };
+    });
   }
 
   function renderAtaPreview() {
@@ -1217,6 +1354,72 @@
     $('btnNovaPauta').onclick = () => openPautaModal(null);
     $('btnNovoMembro').onclick = () => openMembroModal(null);
     $('btnImportMembros').onclick = openImportMembrosModal;
+    if ($('btnModeloCsv')) {
+      $('btnModeloCsv').onclick = () => {
+        const csv = '\uFEFFNome Completo;CPF;Data Nascimento;WhatsApp;Email;Cargo\r\nJoão da Silva Exemplo;111.444.777-35;15/03/1980;11999990000;joao@email.com;Membro\r\nMaria Santos Exemplo;529.982.247-25;22/08/1985;11988880000;;Diaconisa\r\n';
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'modelo-membros-ibjp.csv';
+        a.click();
+        ATA.toast('Planilha modelo baixada! Preencha no Excel e importe.', 'ok');
+      };
+    }
+    if ($('btnPublicarApr')) {
+      $('btnPublicarApr').onclick = async () => {
+        const asm = getSelectedAsm();
+        if (!asm) return ATA.toast('Crie uma assembleia primeiro.', 'warn');
+        try {
+          await ATA.apiPost('publicar_apreciacao', {
+            assembleia_id: asm.id,
+            aberta: true,
+            prazo: $('inpAprPrazo').value.trim(),
+            resumo: $('inpAprResumo').value.trim(),
+            ata_texto_final: $('txtAtaEditor').value
+          });
+          ATA.toast('Ata publicada para apreciação prévia no celular!', 'ok');
+          await loadBootstrap(true);
+          renderAtaTab();
+        } catch (err) { ATA.toast(err.message, 'bad'); }
+      };
+    }
+    if ($('btnFecharApr')) {
+      $('btnFecharApr').onclick = async () => {
+        const asm = getSelectedAsm();
+        if (!asm) return;
+        try {
+          await ATA.apiPost('publicar_apreciacao', { assembleia_id: asm.id, aberta: false });
+          ATA.toast('Prazo de apreciação prévia encerrado.', 'ok');
+          await loadBootstrap(true);
+          renderAtaTab();
+        } catch (err) { ATA.toast(err.message, 'bad'); }
+      };
+    }
+    if ($('btnCopiarZapApr')) {
+      $('btnCopiarZapApr').onclick = async () => {
+        const asm = getSelectedAsm();
+        if (!asm) return ATA.toast('Crie uma assembleia primeiro.', 'warn');
+        const base = ((st.boot.config && st.boot.config.publicUrl) || (location.origin + location.pathname.replace(/admin\/.*$/, ''))).replace(/\/$/, '');
+        const link = `${base}/?apreciar=${asm.numero_ata}`;
+        const prazo = $('inpAprPrazo').value.trim() || 'até sábado às 21h';
+        const resumo = $('inpAprResumo').value.trim();
+        const msg = `Boa tarde, irmãos! 🙌\nSegue a *Ata nº ${asm.numero_ata}* (${asm.titulo}) para apreciação prévia.\n\n`
+          + (resumo ? `*Resumo rápido:*\n${resumo}\n\n` : '')
+          + `📲 *Leia direto no celular (sem baixar PDF)* e clique em *"Li e estou de acordo"* ou envie seu parecer ${prazo}:\n${link}\n\n`
+          + `Na próxima assembleia não haverá leitura integral da ata, carecendo apenas de apoio e votação.\nDeus abençoe! 🙌`;
+        try { await navigator.clipboard.writeText(msg); ATA.toast('Mensagem de apreciação copiada para o WhatsApp!', 'ok', 4500); } catch (_) { prompt('Copie a mensagem:', msg); }
+      };
+    }
+    if ($('btnImprimirManual')) {
+      $('btnImprimirManual').onclick = () => {
+        const html = $('manualContent').innerHTML;
+        const w = window.open('', '_blank');
+        w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Manual Operacional — Assembleias IBJP</title><style>@page{size:A4;margin:16mm}body{font-family:Poppins,Arial,sans-serif;font-size:10.5pt;line-height:1.5;color:#182230}button{display:none !important}h2,h3{color:#8B1E1A}table{width:100%;border-collapse:collapse;font-size:9.5pt}th,td{border:1px solid #CBD5E1;padding:6px;text-align:left}</style></head><body>${html}</body></html>`);
+        w.document.close();
+        w.focus();
+        setTimeout(() => w.print(), 300);
+      };
+    }
     if ($('btnNovoPerfil')) $('btnNovoPerfil').onclick = () => openPerfilModal(null);
     if ($('btnNovoOperador')) $('btnNovoOperador').onclick = () => openOperadorModal(null);
     if ($('btnMinhaSenha')) $('btnMinhaSenha').onclick = () => openChangePassModal(false);

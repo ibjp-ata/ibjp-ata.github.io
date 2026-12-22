@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" href="../assets/favicon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="../assets/apple-touch-icon.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="../shared/styles.css?v=1.1.0">
+  <link rel="stylesheet" href="../shared/styles.css?v=1.2.0">
   <script>
     (function () {
       try {
@@ -258,6 +258,7 @@
         <button class="sb-item" data-tab="ata" data-perm="gerir_ata_pdf"><i class="bi bi-file-earmark-pdf-fill"></i><span>Ata &amp; PDF SHA-256</span></button>
         <button class="sb-item" data-tab="config" data-perm="gerir_config,gerir_operadores"><i class="bi bi-sliders"></i><span>Configurações</span></button>
         <button class="sb-item" data-tab="auditoria" data-perm="ver_auditoria"><i class="bi bi-journal-check"></i><span>Auditoria</span></button>
+        <button class="sb-item" data-tab="ajuda" data-perm="any"><i class="bi bi-question-circle-fill"></i><span>Ajuda &amp; Manual</span></button>
       </nav>
       <div class="sb-foot">
         <a class="sb-item" href="../telao/" target="_blank" style="text-decoration:none"><i class="bi bi-display"></i><span>Abrir Telão 16:9</span></a>
@@ -372,6 +373,7 @@
               <h2><i class="bi bi-people-fill" style="color:var(--brand)"></i> Rol de Membros da IBJP</h2>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <input id="inpBuscaMembro" type="text" placeholder="Filtrar nome ou CPF..." style="padding:7px 11px;border:1.5px solid var(--borda);border-radius:9px;background:var(--input-bg)">
+                <button class="btn sm" id="btnModeloCsv" type="button" title="Baixar planilha modelo para preencher no Excel"><i class="bi bi-file-earmark-spreadsheet"></i> Modelo Excel</button>
                 <button class="btn sm" id="btnImportMembros" type="button"><i class="bi bi-upload"></i> Importar CSV / Planilha</button>
                 <button class="btn pri sm" id="btnNovoMembro" type="button"><i class="bi bi-person-plus"></i> Novo Membro</button>
               </div>
@@ -404,6 +406,42 @@
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
               <span style="font-size:12px;color:var(--mut)">O estilo do documento (Papel Timbrado com Logo ou Texto Puro Cartorário) é configurado na aba <strong>Configurações</strong>.</span>
               <button class="btn ok sm" id="btnSalvarTextoAta" type="button"><i class="bi bi-save"></i> Salvar Texto da Ata</button>
+            </div>
+          </div>
+
+          <!-- Apreciação Prévia no WhatsApp & Pareceres dos Membros -->
+          <div class="card" id="cardApreciacaoAdm">
+            <div class="card-tit">
+              <h2><i class="bi bi-chat-square-heart-fill" style="color:var(--brand)"></i> Apreciação Prévia no WhatsApp &amp; Pareceres</h2>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <span class="badge ok" id="bdgAprConcAdm">0 leituras</span>
+                <span class="badge warn" id="bdgAprParAdm">0 pareceres</span>
+              </div>
+            </div>
+            <p style="margin:0 0 12px;font-size:12.5px;color:var(--txt2)">
+              Publique a Ata para leitura confortável no celular (sem baixar PDF) — os irmãos confirmam leitura ou sugerem correções em 1 toque antes da assembleia!
+            </p>
+            <div class="f-row">
+              <div class="f-group">
+                <label for="inpAprPrazo">Prazo para Pareceres (ex: até sábado às 21h)</label>
+                <input id="inpAprPrazo" type="text" placeholder="até sábado às 21h">
+              </div>
+              <div class="f-group">
+                <label for="inpAprResumo">Resumo Rápido em Tópicos (aparece no WhatsApp e no topo da leitura)</label>
+                <textarea id="inpAprResumo" rows="2" placeholder="• Aprovação da Ata anterior&#10;• Relatório Financeiro de Novembro&#10;• Deliberações e avisos"></textarea>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+              <button class="btn pri sm" id="btnPublicarApr" type="button"><i class="bi bi-broadcast"></i> Publicar / Atualizar para Apreciação</button>
+              <button class="btn sm" id="btnFecharApr" type="button"><i class="bi bi-lock"></i> Encerrar Apreciação</button>
+              <button class="btn ok sm" id="btnCopiarZapApr" type="button"><i class="bi bi-whatsapp"></i> Copiar Mensagem p/ WhatsApp</button>
+              <a class="btn sm" id="lnkVerApr" href="../?apreciar=" target="_blank"><i class="bi bi-box-arrow-up-right"></i> Ver Tela do Membro</a>
+            </div>
+            <div class="tbl-wrap">
+              <table class="tbl">
+                <thead><tr><th>Membro</th><th>Tipo</th><th>Comentário / Parecer</th><th>Status</th><th>Ação</th></tr></thead>
+                <tbody id="tbodyApreciacoes"></tbody>
+              </table>
             </div>
           </div>
 
@@ -536,9 +574,11 @@
                 <div class="f-group">
                   <label>Modelo Gemini</label>
                   <select id="cfgGeminiModel">
-                    <option value="auto">Automático (Gratuito)</option>
-                    <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                    <option value="auto">Automático Gratuito (Prioriza Flash-Lite)</option>
+                    <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                    <option value="gemini-3.8-flash">gemini-3.8-flash</option>
                     <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+                    <option value="gemini-2.5-flash">gemini-2.5-flash</option>
                   </select>
                 </div>
               </div>
@@ -590,6 +630,72 @@
             </div>
           </div>
         </section>
+
+        <!-- ABA 7: AJUDA & MANUAL -->
+        <section class="tab-pane" id="tab-ajuda">
+          <div class="card" id="manualContent">
+            <div class="card-tit">
+              <h2><i class="bi bi-book-half" style="color:var(--brand)"></i> Manual Operacional — Assembleias &amp; Atas IBJP</h2>
+              <button class="btn sm" id="btnImprimirManual" type="button"><i class="bi bi-printer"></i> Imprimir / Salvar Manual PDF</button>
+            </div>
+            <div class="alert ok" style="margin-bottom:14px">
+              <i class="bi bi-shield-check" style="font-size:18px"></i>
+              <div><strong>Sistema oficial da IBJP (Várzea Paulista/SP):</strong> R$ 0/mês, rodando em <strong>ibjp-ata.github.io</strong> integrado à Planilha Google da conta <code>ibjp.secretaria@gmail.com</code>, com sigilo absoluto no voto secreto e PDF com Hash SHA-256 pronto para Gov.br e Cartório.</div>
+            </div>
+
+            <div class="cfg-sec">
+              <h3><i class="bi bi-1-circle-fill"></i> Antes da Assembleia (5 minutos)</h3>
+              <ol style="margin:0;padding-left:20px;line-height:1.7">
+                <li><strong>Rol de Membros:</strong> mantenha os membros ativos cadastrados com CPF e Data de Nascimento (pode usar <em>Modelo Excel → Importar CSV</em>). Membros que saíram devem ser marcados como <strong>Inativos</strong> (não excluídos) para preservar o histórico das atas.</li>
+                <li><strong>Criar Assembleia:</strong> na aba <em>Assembleia &amp; Pautas</em>, clique em <strong>+ Nova Assembleia</strong>. O nº da Ata e os nomes da Diretoria já vêm preenchidos automaticamente.</li>
+                <li><strong>Ordem do Dia (Pautas):</strong> cadastre cada item. Na pauta de <strong>Relatório Financeiro</strong>, clique em <strong>Importar PDF da Tesouraria</strong> — o sistema lê os 4 totais da página 2 sem gastar IA, faz a prova real matemática e converte tudo por extenso!</li>
+              </ol>
+            </div>
+
+            <div class="cfg-sec">
+              <h3><i class="bi bi-2-circle-fill"></i> Durante a Assembleia (Ao Vivo + Rito Batista)</h3>
+              <ol style="margin:0;padding-left:20px;line-height:1.7">
+                <li><strong>Abrir &amp; Projetar:</strong> clique em <strong>Abrir Assembleia</strong>, depois em <strong>Projetar no Telão</strong> (F11 no projetor) e em <strong>Copiar Link p/ WhatsApp</strong> para membros online/no templo.</li>
+                <li><strong>Modo Mesário (Idosos / Sem Celular):</strong> um diácono ou secretário abre a aba <em>Modo Mesário</em> para confirmar presença e lançar voto assistido em 1 clique — o nome do mesário fica na auditoria, mas o voto secreto continua 100% anônimo.</li>
+                <li><strong>Propor → Apoiar → Discutir → Votar:</strong> o apoiamento continua falado normalmente no plenário. A secretária anota em segundos o <em>Proponente</em>, o <em>Apoiamento</em> e breves <em>Anotações da Discussão</em> na pauta (ou usa <strong>Substitutiva</strong> / <strong>Deixar sobre a mesa</strong>) e clica em <strong>Abrir Votação</strong> → <strong>Encerrar Votação</strong>.</li>
+              </ol>
+            </div>
+
+            <div class="cfg-sec">
+              <h3><i class="bi bi-3-circle-fill"></i> Pós-Assembleia, Apreciação Prévia e Registro em Cartório</h3>
+              <ol style="margin:0;padding-left:20px;line-height:1.7">
+                <li><strong>Rascunho Automático:</strong> clique em <strong>Encerrar Sessão</strong> → aba <em>Ata &amp; PDF SHA-256</em> → <strong>Gerar Rascunho Padrão IBJP</strong> (opcional: <em>Revisar com Gemini IA</em>).</li>
+                <li><strong>Apreciação Prévia no WhatsApp (padrão Ata 242):</strong> clique em <strong>Publicar para Apreciação</strong> + <strong>Copiar Mensagem p/ WhatsApp</strong>. Os membros leem a Ata direto no celular sem baixar PDF e clicam em <em>"Li e estou de acordo"</em> ou <em>"Sugerir correção"</em>.</li>
+                <li><strong>PDF SHA-256 + Gov.br + Cartório:</strong> após a aprovação final, clique em <strong>Emitir PDF com SHA-256</strong> (salvo automaticamente no Drive de <code>ibjp.secretaria@gmail.com</code> com Hash SHA-256 no rodapé de todas as páginas). O Pastor Presidente e o(a) Secretário(a) assinam gratuitamente no portal <strong>assinador.iti.br (Gov.br Prata/Ouro)</strong> ou com e-CPF ICP-Brasil e protocolam na <strong>Central RTDPJ Brasil</strong> (Cartório de Várzea Paulista/SP).</li>
+              </ol>
+            </div>
+
+            <div class="cfg-sec">
+              <h3><i class="bi bi-bank"></i> Resumo Rápido do Estatuto da IBJP (Várzea Paulista/SP)</h3>
+              <div class="tbl-wrap">
+                <table class="tbl">
+                  <thead><tr><th>Tipo / Artigo</th><th>Convocação</th><th>1ª Chamada</th><th>2ª Chamada</th><th>Aprovação</th></tr></thead>
+                  <tbody>
+                    <tr><td><strong>Ordinária</strong> (Art. 5º § 5º)</td><td>Regimento Interno</td><td>25% dos ativos</td><td>30 min depois · qualquer nº</td><td>Maioria simples</td></tr>
+                    <tr><td><strong>Extraordinária</strong> (Art. 6º A–D)</td><td>Mín. 8 dias antes</td><td>50% + 1 dos ativos</td><td>30 min depois · 1/3 dos ativos</td><td>Maioria absoluta</td></tr>
+                    <tr><td><strong>Reforma Estatutária</strong> (Art. 27)</td><td>Mín. 8 dias (Presencial)</td><td>Maioria absoluta</td><td>1 hora depois · qualquer nº</td><td><strong>2/3 dos presentes</strong> (+ visto OAB)</td></tr>
+                    <tr><td><strong>Eleição de Pastor</strong> (Art. 22)</td><td>Extraordinária</td><td>Art. 6º</td><td>Art. 6º</td><td><strong>Sempre Voto Secreto</strong></td></tr>
+                    <tr><td><strong>Maioridade Civil</strong> (Art. 10 § único)</td><td colspan="4">Membros menores de 18 anos não compõem Diretoria nem votam em pautas marcadas como <code>18+ (Art. 10)</code>.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="cfg-sec">
+              <h3><i class="bi bi-patch-question-fill"></i> Perguntas Frequentes (FAQ)</h3>
+              <ul style="margin:0;padding-left:20px;line-height:1.7">
+                <li><strong>E a cota gratuita de 100 e-mails/dia do Gmail?</strong> Os membros validam presença por <em>CPF + Data de Nascimento + PIN da Sessão</em> (zero e-mails!). Só perfis com a caixa <em>Receber e-mails/OTP</em> marcada em <em>Configurações → Perfis</em> usam e-mail para recuperar senha.</li>
+                <li><strong>Como resetar a senha de um Mesário?</strong> Em <em>Configurações → Operadores</em>, clique em <strong>Resetar</strong>. Uma senha temporária aparece na tela; no próximo login o sistema obriga a criar a senha pessoal definitiva.</li>
+                <li><strong>A IA Gemini gratuita pode dar erro de cota?</strong> O sistema usa descoberta automática priorizando modelos gratuitos <em>Flash-Lite</em>, e a leitura do PDF da Tesouraria funciona direto no navegador sem gastar 1 único token de IA!</li>
+              </ul>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -606,8 +712,9 @@
     </div>
   </div>
 
-  <script src="../shared/config.js?v=1.1.0"></script>
-  <script src="../shared/core.js?v=1.1.0"></script>
-  <script src="admin.js?v=1.1.1"></script>
+  <script src="../shared/config.js?v=1.2.0"></script>
+  <script src="../shared/core.js?v=1.2.0"></script>
+  <script src="../shared/pdf-financeiro.js?v=1.2.0"></script>
+  <script src="admin.js?v=1.2.0"></script>
 </body>
 </html>

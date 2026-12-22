@@ -483,9 +483,100 @@
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 
+  // ── APRECIAÇÃO PRÉVIA DA ATA (?apreciar=290) ────────────────────────────────
+  async function loadApreciacaoView(ataParam) {
+    try {
+      const res = await ATA.apiGet('apreciacao_ata', ataParam ? { ata: ataParam } : {}, { silent: false });
+      if (res.branding) {
+        ATA.applyBranding(res.branding);
+        $('txtIgrejaNome').textContent = `Assembleias ${res.branding.shortName || 'IBJP'}`;
+        $('txtIgrejaSub').textContent = `${res.branding.churchName || 'Igreja Batista no Jardim Paulista'} · ${res.branding.cityState || 'Várzea Paulista/SP'}`;
+        if (res.branding.logoLight) $('imgLogo').src = res.branding.logoLight;
+      }
+      const ata = res.ata;
+      if (!ata) {
+        ATA.toast('Nenhuma ata aberta para apreciação prévia no momento.', 'warn');
+        return false;
+      }
+      $('secAssembleia').style.display = 'none';
+      $('secLoginMembro').style.display = 'none';
+      $('secAreaMembro').style.display = 'none';
+      $('secSemSessao').style.display = 'none';
+      $('secApreciacao').style.display = 'block';
+      $('chipStatus').className = 'status-chip';
+      $('chipStatusTxt').textContent = ata.apreciacao_aberta ? 'Apreciação Aberta' : 'Apreciação Encerrada';
+
+      $('aprBdgAta').textContent = `Apreciação Prévia · Ata nº ${ata.numero_ata}`;
+      $('aprBdgStats').textContent = `${ata.concordancias_count || 0} leitura(s) confirmada(s)`;
+      $('aprTitulo').textContent = ata.titulo || `Ata nº ${ata.numero_ata}`;
+      $('aprPrazo').textContent = ata.apreciacao_prazo
+        ? `Prazo para pareceres: ${ata.apreciacao_prazo}`
+        : (ata.apreciacao_aberta ? 'Apreciação aberta antes da próxima assembleia.' : 'Prazo de apreciação encerrado.');
+
+      if (ata.apreciacao_resumo) {
+        $('aprResumoBox').style.display = 'flex';
+        $('aprResumoBox').innerHTML = `<i class="bi bi-stars" style="font-size:18px"></i><div><strong>Resumo rápido desta Ata:</strong><br><span style="white-space:pre-line">${ATA.escH(ata.apreciacao_resumo)}</span></div>`;
+      } else {
+        $('aprResumoBox').style.display = 'none';
+      }
+      $('aprTexto').textContent = ata.ata_texto_final || 'Texto da ata ainda em preparação pela secretaria.';
+      $('aprAcoesBox').style.display = ata.apreciacao_aberta ? 'block' : 'none';
+      if (ata.pdf_url) {
+        $('aprPdfLink').href = ata.pdf_url;
+        $('aprPdfLink').style.display = 'inline-flex';
+      } else {
+        $('aprPdfLink').style.display = 'none';
+      }
+      $('secApreciacao').dataset.asmId = ata.id;
+      return true;
+    } catch (err) {
+      ATA.toast('Erro ao carregar Ata: ' + err.message, 'bad');
+      return false;
+    }
+  }
+
+  function showAprMsg(txt, cls) {
+    const el = $('aprMsg');
+    if (!txt) { el.style.display = 'none'; return; }
+    el.className = 'alert ' + (cls || 'info');
+    el.textContent = txt;
+    el.style.display = 'flex';
+  }
+
+  async function submitApreciacao(tipo) {
+    showAprMsg('');
+    const asmId = $('secApreciacao').dataset.asmId || '';
+    const cpf = ATA.onlyDigits($('aprCpf').value);
+    if (!ATA.validateCPF(cpf)) return showAprMsg('Informe um CPF válido (11 dígitos) cadastrado na IBJP.', 'bad');
+    const comentario = tipo === 'parecer' ? $('aprComentario').value.trim() : '';
+    if (tipo === 'parecer' && comentario.length < 5) return showAprMsg('Descreva brevemente o ponto que precisa de correção.', 'bad');
+    try {
+      const res = await ATA.apiPost('registrar_apreciacao', { assembleia_id: asmId, cpf, tipo, comentario });
+      showAprMsg(res.message || 'Registrado com sucesso!', 'ok');
+      ATA.toast(res.message || 'Registrado!', 'ok', 4500);
+      if (tipo === 'parecer') {
+        $('aprComentario').value = '';
+        $('aprParecerWrap').style.display = 'none';
+      }
+      await loadApreciacaoView(asmId);
+    } catch (err) {
+      showAprMsg(err.message, 'bad');
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', async () => {
     initThemeToggle();
     initInputs();
+    if ($('aprCpf')) $('aprCpf').addEventListener('input', e => { e.target.value = ATA.formatCPF(e.target.value); });
+    if ($('btnAprConcordo')) $('btnAprConcordo').onclick = () => submitApreciacao('concordancia');
+    if ($('btnAprAbrirParecer')) $('btnAprAbrirParecer').onclick = () => { $('aprParecerWrap').style.display = 'block'; $('aprComentario').focus(); };
+    if ($('btnAprEnviarParecer')) $('btnAprEnviarParecer').onclick = () => submitApreciacao('parecer');
+    if ($('btnAprVoltarAsm')) $('btnAprVoltarAsm').onclick = async () => {
+      $('secApreciacao').style.display = 'none';
+      history.replaceState({}, '', location.pathname);
+      await refreshPublicState(false);
+      startPolling();
+    };
     $('frmMembro').addEventListener('submit', handleLoginSubmit);
     $('btnPedirOtp').addEventListener('click', handleRequestOtp);
     $('btnConfirmarPresenca').addEventListener('click', handleConfirmPresence);
@@ -501,6 +592,11 @@
     $('mvConfirmar').addEventListener('click', confirmPendingVote);
     $('modalVoto').addEventListener('click', e => { if (e.target === $('modalVoto')) closeVoteModal(); });
 
+    const paramsInit = new URLSearchParams(location.search);
+    if (paramsInit.has('apreciar')) {
+      const okApr = await loadApreciacaoView(paramsInit.get('apreciar'));
+      if (okApr) return;
+    }
     await refreshPublicState(false);
     startPolling();
   });

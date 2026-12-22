@@ -1,6 +1,7 @@
 # Documentos privados/sensíveis da igreja (LGPD — nunca subir para repositório público)
 atas-exemplos/
 estatuto/
+financeiro exemplos/
 
 # Banco e segredos do simulador local
 data/db-local.json

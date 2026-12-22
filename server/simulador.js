@@ -172,6 +172,7 @@ function initDb() {
     pautas: seed.pautas || [],
     presencas: seed.presencas || [],
     votos: seed.votos || [],
+    apreciacoes: seed.apreciacoes || [],
     auditoria: seed.auditoria || []
   };
   saveDb(db);
@@ -622,6 +623,7 @@ function buildAdminBootstrap(sess) {
     assembleias: db.assembleias,
     pautas: db.pautas,
     presencas: db.presencas,
+    apreciacoes: db.apreciacoes || [],
     votos_resumo: votosResumo,
     usuarios_admin: temPermissao(sessAtual, 'gerir_operadores') ? db.usuarios_admin.map(u => ({
       id: u.id, membro_id: u.membro_id, nome: u.nome, email: u.email, login: u.login,
@@ -666,6 +668,12 @@ function gerarRascunhoAtaLocal(assembleiaId) {
     vP.forEach(v => { c[v.opcao_escolhida] = (c[v.opcao_escolhida] || 0) + 1; });
 
     let corpo = `${num}. ${p.titulo}: `;
+    const rito = [];
+    if (d && d.substitutiva_de) rito.push(`Proposta substitutiva referente a ${d.substitutiva_de}.`);
+    if (d && d.proponente) rito.push(`Foi proposto por ${d.proponente}${d.apoiamento ? `, ${d.apoiamento}` : ''}.`);
+    else if (d && d.apoiamento) rito.push(`Proposta ${d.apoiamento}.`);
+    if (rito.length) corpo += rito.join(' ') + ' ';
+
     if (p.categoria === 'financeiro' && d && d.entradas !== undefined) {
       const f = (lbl, val) => `${lbl}: ${fmtMoney(val)} (${valorPorExtenso(val)})`;
       corpo += `${f('Entradas', d.entradas)}; ${f('Saldo anterior', d.saldoAnterior)}; ${f('Total das entradas', d.totalEntradas)}; ${f('Saídas do mês', d.saidas)}; ${f('Saldo a transportar', d.saldoTransportar)}. ${d.apresentadoPor ? `Informações lidas pela ${d.apresentadoPor}. ` : ''}`;
@@ -675,7 +683,10 @@ function gerarRascunhoAtaLocal(assembleiaId) {
       corpo += p.descricao.replace(/\s+/g, ' ').trim() + ' ';
     }
 
-    if (p.tipo_voto !== 'informativo' && vP.length > 0) {
+    if (d && d.notas_discussao) corpo += String(d.notas_discussao).replace(/\s+/g, ' ').trim() + ' ';
+    if (d && d.sobre_a_mesa) {
+      corpo += 'Após discussão, foi deliberado que este assunto permaneça sobre a mesa para análise mais apurada, ficando a decisão para a próxima assembleia.';
+    } else if (p.tipo_voto !== 'informativo' && vP.length > 0) {
       const res = Object.keys(c).map(k => `${c[k]} voto(s) para "${k}"`).join(', ');
       corpo += `Submetido à votação ${p.tipo_voto === 'secreto' ? 'em escrutínio secreto' : 'em votação aberta'}, apurou-se o total de ${vP.length} voto(s) (${res}).`;
     }
@@ -749,6 +760,34 @@ async function dispatchPost(body, clientIp) {
   if (action === 'member_request_otp') return handleMemberRequestOtp(payload);
   if (action === 'registrar_presenca') return withLock(() => handleRegistrarPresenca(payload, clientIp));
   if (action === 'registrar_voto') return withLock(() => handleRegistrarVoto(payload));
+  if (action === 'registrar_apreciacao') {
+    return withLock(() => {
+      const cpf = onlyDigits(payload.cpf);
+      const asmId = String(payload.assembleia_id || '').trim();
+      const tipo = payload.tipo === 'parecer' ? 'parecer' : 'concordancia';
+      const comentario = String(payload.comentario || '').trim().slice(0, 1200);
+      if (cpf.length !== 11) return { ok: false, error: 'Informe um CPF válido (11 dígitos).' };
+      if (tipo === 'parecer' && comentario.length < 5) return { ok: false, error: 'Descreva brevemente o ponto a corrigir.' };
+      const asm = db.assembleias.find(a => a.id === asmId);
+      if (!asm || !asm.apreciacao_aberta) return { ok: false, error: 'Apreciação prévia encerrada.' };
+      const m = db.membros.find(x => onlyDigits(x.cpf) === cpf && x.status_ativo !== false);
+      if (!m) return { ok: false, error: 'CPF não encontrado no rol de membros ativos.' };
+      db.apreciacoes = db.apreciacoes || [];
+      if (tipo === 'concordancia' && db.apreciacoes.some(x => x.assembleia_id === asm.id && x.membro_id === m.id && x.tipo === 'concordancia')) {
+        return { ok: true, already: true, message: 'Sua leitura e concordância já estavam registradas!' };
+      }
+      const row = {
+        id: 'apr-' + crypto.randomBytes(5).toString('hex'),
+        assembleia_id: asm.id, numero_ata: Number(asm.numero_ata || 0),
+        membro_id: m.id, membro_nome: m.nome_completo, cpf_mascarado: maskCpf(cpf),
+        tipo, comentario, status: tipo === 'parecer' ? 'pendente' : 'registrado',
+        resposta_secretaria: '', timestamp_brasilia: agoraBrasiliaISO()
+      };
+      db.apreciacoes.push(row);
+      saveDb(db);
+      return { ok: true, already: false, apreciacao: row, message: tipo === 'parecer' ? 'Parecer enviado para a Secretaria!' : 'Leitura e concordância registradas!' };
+    });
+  }
   if (action === 'login') return handleLoginAdmin(payload, clientIp);
   if (action === 'request_password_reset') {
     const loginIn = String(payload.login || '').trim().toLowerCase();
@@ -1141,6 +1180,52 @@ async function dispatchPost(body, clientIp) {
     });
   }
 
+  if (action === 'delete_membro') {
+    if (!temPermissao(sess, 'gerir_membros')) return { ok: false, error: 'Permissão insuficiente (Excluir Membro).' };
+    return withLock(() => {
+      const id = String(payload.id || '').trim();
+      if (db.presencas.some(p => p.membro_id === id)) {
+        return { ok: false, error: 'Este membro já possui presença registrada em ata oficial. Altere o status para INATIVO para preservar o histórico jurídico.' };
+      }
+      const alvo = db.membros.find(m => m.id === id);
+      if (!alvo) return { ok: false, error: 'Membro não encontrado.' };
+      db.membros = db.membros.filter(m => m.id !== id);
+      addAudit(sess.nome, sess.perfil, 'membros', 'EXCLUIR_MEMBRO', alvo.nome_completo, 'ok', '', clientIp);
+      saveDb(db);
+      return { ok: true };
+    });
+  }
+
+  if (action === 'publicar_apreciacao') {
+    if (!temPermissao(sess, 'gerir_ata_pdf')) return { ok: false, error: 'Permissão insuficiente.' };
+    return withLock(() => {
+      const asm = db.assembleias.find(a => a.id === String(payload.assembleia_id || ''));
+      if (!asm) return { ok: false, error: 'Assembleia não encontrada.' };
+      const abrir = payload.aberta !== false;
+      if (payload.ata_texto_final !== undefined) asm.ata_texto_final = String(payload.ata_texto_final);
+      asm.apreciacao_aberta = abrir;
+      asm.apreciacao_prazo = String(payload.prazo || asm.apreciacao_prazo || '').trim();
+      asm.apreciacao_resumo = String(payload.resumo != null ? payload.resumo : (asm.apreciacao_resumo || '')).trim();
+      if (abrir) asm.apreciacao_publicada_em = agoraBrasiliaISO();
+      asm.updated_at = agoraBrasiliaISO();
+      saveDb(db);
+      return { ok: true, assembleia: asm };
+    });
+  }
+
+  if (action === 'atualizar_parecer') {
+    if (!temPermissao(sess, 'gerir_ata_pdf')) return { ok: false, error: 'Permissão insuficiente.' };
+    return withLock(() => {
+      db.apreciacoes = db.apreciacoes || [];
+      const item = db.apreciacoes.find(x => x.id === String(payload.id || ''));
+      if (!item) return { ok: false, error: 'Parecer não encontrado.' };
+      item.status = String(payload.status || 'atendido');
+      item.resposta_secretaria = String(payload.resposta_secretaria || '').trim();
+      saveDb(db);
+      return { ok: true };
+    });
+  }
+
   if (action === 'gerar_rascunho_ata') return temPermissao(sess, 'gerir_ata_pdf') ? gerarRascunhoAtaLocal(payload.assembleia_id) : { ok: false, error: 'Permissão insuficiente (Ata/PDF).' };
   if (action === 'gerar_pdf_ata') return temPermissao(sess, 'gerir_ata_pdf') ? withLock(() => gerarPacotePdfLocal(sess, payload)) : { ok: false, error: 'Permissão insuficiente (Ata/PDF).' };
 
@@ -1198,6 +1283,27 @@ const server = http.createServer(async (req, res) => {
         const action = urlObj.searchParams.get('action') || 'public_state';
         if (action === 'ping') return sendJson(res, 200, { ok: true, mode: 'local-simulator', now_brasilia: agoraBrasiliaISO() });
         if (action === 'public_state') return sendJson(res, 200, getPublicState());
+        if (action === 'apreciacao_ata') {
+          const key = urlObj.searchParams.get('ata') || urlObj.searchParams.get('id') || '';
+          const asm = key
+            ? db.assembleias.find(a => a.id === key || String(a.numero_ata) === key)
+            : db.assembleias.slice().reverse().find(a => a.apreciacao_aberta);
+          const aprs = asm ? (db.apreciacoes || []).filter(x => x.assembleia_id === asm.id) : [];
+          return sendJson(res, 200, {
+            ok: true,
+            branding: { churchName: db.config.churchName, shortName: db.config.shortName, cityState: db.config.cityState, primaryColor: db.config.primaryColor, primaryDark: db.config.primaryDark, accentColor: db.config.accentColor, logoLight: db.config.logoLight },
+            ata: asm ? {
+              id: asm.id, numero_ata: Number(asm.numero_ata || 0), tipo: asm.tipo, titulo: asm.titulo,
+              data_assembleia: asm.data_assembleia, presidente_nome: asm.presidente_nome, secretario_nome: asm.secretario_nome,
+              apreciacao_aberta: Boolean(asm.apreciacao_aberta), apreciacao_prazo: asm.apreciacao_prazo || '',
+              apreciacao_resumo: asm.apreciacao_resumo || '', apreciacao_publicada_em: asm.apreciacao_publicada_em || '',
+              ata_texto_final: asm.ata_texto_final || '', pdf_url: asm.pdf_url || '',
+              hash_conteudo_sha256: asm.hash_conteudo_sha256 || '',
+              concordancias_count: aprs.filter(x => x.tipo === 'concordancia').length,
+              pareceres_count: aprs.filter(x => x.tipo === 'parecer').length
+            } : null
+          });
+        }
         return sendJson(res, 400, { ok: false, error: 'Ação GET inválida' });
       }
       if (req.method === 'POST') {
