@@ -569,11 +569,21 @@ function enviarOtpMembro_(payload) {
 
   const code = String(Math.floor(100000 + Math.random() * 900000));
   CacheService.getScriptCache().put('MEM_OTP_' + assembleiaId + '_' + m.id, code, 900);
-  GmailApp.sendEmail(
-    m.email,
-    'Código de acesso à Assembleia IBJP: ' + code,
-    'Olá, ' + m.nome_completo + '.\n\nSeu código OTP de acesso à Assembleia da Igreja Batista no Jardim Paulista é: ' + code + '\n\nVálido por 15 minutos.'
-  );
+  const cfg = lerConfig_();
+  const plain = 'Olá, ' + m.nome_completo + '.\n\nSeu código OTP de acesso à Assembleia da ' + (cfg.churchName || 'IBJP') + ' é: ' + code + '\n\nVálido por 15 minutos.';
+  const html = montarEmailHtmlIBJP_(cfg, {
+    kicker: 'ACESSO À ASSEMBLEIA',
+    titulo: 'Seu Código de Verificação (OTP)',
+    saudacao: 'Graça e paz, ' + m.nome_completo + '!',
+    intro: 'Use o código de 6 dígitos abaixo para validar sua presença e participar das votações da assembleia:',
+    destaqueRotulo: 'CÓDIGO DE ACESSO (VÁLIDO POR 15 MINUTOS)',
+    destaqueValor: code,
+    rodapeNota: 'Se você não solicitou este código, ignore este e-mail com segurança.'
+  });
+  GmailApp.sendEmail(m.email, '[' + (cfg.shortName || 'IBJP') + '] Código de acesso à Assembleia: ' + code, plain, {
+    htmlBody: html,
+    name: (cfg.shortName || 'IBJP') + ' · Secretaria de Assembleias'
+  });
   return { ok: true, message: 'Código OTP enviado para o e-mail cadastrado (' + mascararEmail_(m.email) + ').' };
 }
 
@@ -1689,7 +1699,7 @@ function uploadPdfAssinadoLocked_(sess, payload) {
     const bk = cfg.backup || {};
     const emails = String(bk.emailsBackup || '').split(/[,;\s]+/).map(function (e) { return e.trim(); }).filter(function (e) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e); });
     if (emails.length && MailApp.getRemainingDailyQuota() > 3) {
-      const assunto = '[' + (cfg.shortName || 'IBJP') + '] Backup Oficial — Ata nº ' + asm.numero_ata + (etapa === 'cartorio' ? ' (Registrada em Cartório)' : ' (Assinada Gov.br)');
+      const assunto = '[' + (cfg.shortName || 'IBJP') + '] Backup Oficial — Ata nº ' + asm.numero_ata + (etapa === 'cartorio' ? ' (Registrada em Cartório RCPJ)' : ' (Assinada Gov.br)');
       const corpo = 'Backup automático da Ata Oficial da ' + (cfg.churchName || 'IBJP') + '.\n\n'
         + '• Ata nº: ' + asm.numero_ata + ' (' + asm.titulo + ')\n'
         + '• Data da Assembleia: ' + dataStr + '\n'
@@ -1697,8 +1707,33 @@ function uploadPdfAssinadoLocked_(sess, payload) {
         + '• Hash SHA-256 do PDF Assinado: ' + hashUpload + '\n'
         + '• Link no Google Drive Oficial: ' + fileUrl + '\n\n'
         + 'O PDF assinado segue em anexo como Cópia 2 de segurança (verificável em https://validar.iti.gov.br).';
+      const htmlBackup = montarEmailHtmlIBJP_(cfg, {
+        kicker: etapa === 'cartorio' ? 'CERTIDÃO REGISTRADA EM CARTÓRIO (RCPJ)' : 'BACKUP OFICIAL · ATA ASSINADA GOV.BR',
+        titulo: 'Ata nº ' + asm.numero_ata + ' — ' + asm.titulo,
+        saudacao: 'Graça e paz, liderança da ' + (cfg.shortName || 'IBJP') + '!',
+        intro: 'Esta é a <strong>Cópia 2 de segurança (backup automático)</strong> do documento oficial já assinado e travado no Sistema de Assembleias. O arquivo PDF segue <strong>em anexo</strong> neste e-mail.',
+        linhas: [
+          ['Número da Ata', 'Ata nº ' + asm.numero_ata + ' (' + (asm.tipo === 'extraordinaria' ? 'Extraordinária' : 'Ordinária') + ')'],
+          ['Data da Assembleia', dataStr],
+          ['Presidente / Secretário(a)', (asm.presidente_nome || '—') + ' · ' + (asm.secretario_nome || '—')],
+          ['Arquivo Padronizado', nomePadrao],
+          ['Arquivado por', sess.nome + ' em ' + agoraBrasiliaISO_().replace('T', ' ').slice(0, 16) + ' (Brasília)']
+        ],
+        destaqueRotulo: 'INTEGRIDADE CRIPTOGRÁFICA (HASH SHA-256 DO PDF ASSINADO)',
+        destaqueValor: hashUpload,
+        destaquePequeno: true,
+        botoes: [
+          { label: 'Abrir PDF no Google Drive', url: fileUrl, primary: true },
+          { label: 'Validar Assinaturas (ITI Gov.br)', url: 'https://validar.iti.gov.br', primary: false }
+        ],
+        rodapeNota: 'Guarde este e-mail como redundância de nuvem (Backup 3-2-1). Qualquer alteração no arquivo quebra a assinatura digital Gov.br e o Hash SHA-256.'
+      });
       try {
-        GmailApp.sendEmail(emails.join(','), assunto, corpo, { attachments: [blob] });
+        GmailApp.sendEmail(emails.join(','), assunto, corpo, {
+          htmlBody: htmlBackup,
+          name: (cfg.shortName || 'IBJP') + ' · Secretaria de Assembleias',
+          attachments: [blob]
+        });
         backupEnviados = emails.length;
       } catch (e) {}
     }
@@ -1874,11 +1909,21 @@ function solicitarResetSenhaAdmin_(payload) {
   }
   const otp = String(Math.floor(100000 + Math.random() * 900000));
   CacheService.getScriptCache().put('ADM_OTP_' + u.id, otp, 900);
-  GmailApp.sendEmail(
-    u.email,
-    'Código de recuperação — Assembleias IBJP',
-    'Olá, ' + u.nome + '.\n\nSeu código OTP de recuperação de senha do Painel Assembleias IBJP é: ' + otp + '\n\nVálido por 15 minutos.'
-  );
+  const cfgOtp = lerConfig_();
+  const plainOtp = 'Olá, ' + u.nome + '.\n\nSeu código OTP de recuperação de senha do Painel Assembleias ' + (cfgOtp.shortName || 'IBJP') + ' é: ' + otp + '\n\nVálido por 15 minutos.';
+  const htmlOtp = montarEmailHtmlIBJP_(cfgOtp, {
+    kicker: 'SEGURANÇA · RECUPERAÇÃO DE ACESSO',
+    titulo: 'Código de Recuperação de Senha',
+    saudacao: 'Olá, ' + u.nome + '!',
+    intro: 'Recebemos uma solicitação para redefinir a senha do seu acesso (<code>' + escHtmlGas_(u.login) + '</code>) ao Painel da Secretaria:',
+    destaqueRotulo: 'CÓDIGO OTP (VÁLIDO POR 15 MINUTOS)',
+    destaqueValor: otp,
+    rodapeNota: 'Se você não pediu esta recuperação, nenhuma alteração será feita na sua senha.'
+  });
+  GmailApp.sendEmail(u.email, '[' + (cfgOtp.shortName || 'IBJP') + '] Código de recuperação de senha', plainOtp, {
+    htmlBody: htmlOtp,
+    name: (cfgOtp.shortName || 'IBJP') + ' · Secretaria de Assembleias'
+  });
   registrarAuditoria_(u.nome, u.perfil, 'acesso', 'OTP_ENVIADO', u.login, 'ok', 'OTP enviado para ' + mascararEmail_(u.email), '');
   return { ok: true, message: 'Código OTP de 6 dígitos enviado para ' + mascararEmail_(u.email) + ' (validade: 15 min).' };
 }
@@ -1922,11 +1967,27 @@ function resetarSenhaOperadorLocked_(sess, payload) {
   const perfilObj = resolverPerfil_(u.perfil);
   if (enviarEmail && u.email && perfilObj.perms && perfilObj.perms.receber_email_otp && MailApp.getRemainingDailyQuota() > 5) {
     try {
-      GmailApp.sendEmail(
-        u.email,
-        'Senha temporária — Assembleias IBJP',
-        'Olá, ' + u.nome + '.\n\nO administrador gerou uma senha temporária para seu acesso:\nLogin: ' + u.login + '\nSenha temporária: ' + tempPass + '\n\nNo próximo login o sistema solicitará a criação da sua senha pessoal.'
-      );
+      const cfgRst = lerConfig_();
+      const adminLink = String(cfgRst.publicUrl || 'https://ibjp-ata.github.io/').replace(/\/$/, '') + '/admin/';
+      const plainRst = 'Olá, ' + u.nome + '.\n\nO administrador gerou uma senha temporária para seu acesso ao Painel de Assembleias:\nPainel: ' + adminLink + '\nLogin: ' + u.login + '\nSenha temporária: ' + tempPass + '\n\nNo próximo login o sistema solicitará a criação da sua senha pessoal.';
+      const htmlRst = montarEmailHtmlIBJP_(cfgRst, {
+        kicker: 'ACESSO AO PAINEL DA SECRETARIA',
+        titulo: 'Sua Senha Temporária de 1º Acesso',
+        saudacao: 'Graça e paz, ' + u.nome + '!',
+        intro: 'O administrador gerou uma senha temporária para você acessar o Painel de Assembleias e Atas. Por segurança, ao entrar o sistema pedirá para você criar sua senha pessoal definitiva.',
+        linhas: [
+          ['Usuário (Login)', u.login],
+          ['Perfil de Acesso', perfilObj.nome || u.perfil]
+        ],
+        destaqueRotulo: 'SENHA TEMPORÁRIA DE 1º ACESSO',
+        destaqueValor: tempPass,
+        botoes: [{ label: 'Abrir Painel da Secretaria', url: adminLink, primary: true }],
+        rodapeNota: 'Esta senha é de uso único e nunca é armazenada em texto puro na planilha (apenas hash criptográfico irreversível).'
+      });
+      GmailApp.sendEmail(u.email, '[' + (cfgRst.shortName || 'IBJP') + '] Sua senha temporária — Painel de Assembleias', plainRst, {
+        htmlBody: htmlRst,
+        name: (cfgRst.shortName || 'IBJP') + ' · Secretaria de Assembleias'
+      });
       emailEnviado = true;
     } catch (e) {}
   }
@@ -2269,6 +2330,66 @@ function defaultConfig_() {
       compartilharDriveLeitura: true
     }
   };
+}
+
+function escHtmlGas_(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function montarEmailHtmlIBJP_(cfg, opts) {
+  const pri = (cfg && cfg.primaryColor) || '#8B1E1A';
+  const dark = (cfg && cfg.primaryDark) || '#58100E';
+  const church = (cfg && cfg.churchName) || 'Igreja Batista no Jardim Paulista';
+  const addr = (cfg && cfg.address) || 'Av. Pacaembú, 696 · Jardim Paulista · Várzea Paulista/SP';
+  const pubBase = String((cfg && cfg.publicUrl) || 'https://ibjp-ata.github.io/').replace(/\/$/, '');
+  const logoUrl = pubBase + '/assets/logo-claro.png';
+
+  const linhasHtml = (opts.linhas || []).length ? (
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:16px 0;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px">'
+    + opts.linhas.map(function (row) {
+      return '<tr><td style="padding:9px 14px;border-bottom:1px solid #E2E8F0;font-size:12px;color:#64748B;font-weight:700;width:38%">' + escHtmlGas_(row[0]) + '</td>'
+        + '<td style="padding:9px 14px;border-bottom:1px solid #E2E8F0;font-size:13px;color:#0F172A;font-weight:600">' + escHtmlGas_(row[1]) + '</td></tr>';
+    }).join('') + '</table>'
+  ) : '';
+
+  const destaqueHtml = opts.destaqueValor ? (
+    '<div style="margin:18px 0;padding:16px;background:#FFF7ED;border:2px dashed ' + pri + ';border-radius:12px;text-align:center">'
+    + '<div style="font-size:10.5px;font-weight:700;letter-spacing:0.06em;color:#64748B;text-transform:uppercase">' + escHtmlGas_(opts.destaqueRotulo || '') + '</div>'
+    + '<div style="margin-top:6px;font-family:Consolas,Monaco,monospace;font-weight:800;color:' + pri + ';' + (opts.destaquePequeno ? 'font-size:12px;word-break:break-all;letter-spacing:0.03em' : 'font-size:26px;letter-spacing:0.16em') + '">' + escHtmlGas_(opts.destaqueValor) + '</div>'
+    + '</div>'
+  ) : '';
+
+  const botoesHtml = (opts.botoes || []).length ? (
+    '<div style="margin:22px 0 8px;text-align:center">'
+    + opts.botoes.map(function (b) {
+      const style = b.primary
+        ? 'background:' + pri + ';color:#FFFFFF;border:1px solid ' + pri + ';'
+        : 'background:#FFFFFF;color:' + pri + ';border:1.5px solid ' + pri + ';';
+      return '<a href="' + escHtmlGas_(b.url) + '" target="_blank" style="display:inline-block;margin:4px 6px;padding:11px 20px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:700;' + style + '">' + escHtmlGas_(b.label) + '</a>';
+    }).join('') + '</div>'
+  ) : '';
+
+  return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"></head><body style="margin:0;padding:0;background:#F1F5F9;font-family:Arial,Helvetica,sans-serif;color:#1E293B">'
+    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F1F5F9;padding:24px 12px"><tr><td align="center">'
+    + '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0">'
+    + '<tr><td style="background:linear-gradient(135deg,' + dark + ' 0%,' + pri + ' 100%);padding:22px 26px;color:#FFFFFF">'
+    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
+    + '<td width="54" valign="middle"><div style="width:46px;height:46px;background:#FFFFFF;border-radius:10px;padding:4px;text-align:center"><img src="' + escHtmlGas_(logoUrl) + '" alt="IBJP" width="38" style="display:block;margin:0 auto;max-height:38px"></div></td>'
+    + '<td style="padding-left:12px" valign="middle">'
+    + '<div style="font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;color:#FDE68A;font-weight:700">' + escHtmlGas_(opts.kicker || 'SISTEMA DE ASSEMBLEIAS E ATAS') + '</div>'
+    + '<div style="font-size:19px;font-weight:800;margin-top:2px;color:#FFFFFF">' + escHtmlGas_(opts.titulo || church) + '</div>'
+    + '</td></tr></table></td></tr>'
+    + '<tr><td style="padding:24px 26px;font-size:14px;line-height:1.6;color:#334155">'
+    + '<p style="margin:0 0 10px;font-size:15px;font-weight:700;color:#0F172A">' + escHtmlGas_(opts.saudacao || 'Graça e paz!') + '</p>'
+    + '<p style="margin:0 0 12px">' + (opts.intro || '') + '</p>'
+    + linhasHtml + destaqueHtml + botoesHtml
+    + (opts.rodapeNota ? '<p style="margin:18px 0 0;padding-top:14px;border-top:1px solid #E2E8F0;font-size:12px;color:#64748B">' + escHtmlGas_(opts.rodapeNota) + '</p>' : '')
+    + '</td></tr>'
+    + '<tr><td style="background:#F8FAFC;padding:14px 24px;border-top:1px solid #E2E8F0;text-align:center;font-size:11.5px;color:#64748B">'
+    + '<strong>' + escHtmlGas_(church) + '</strong><br>' + escHtmlGas_(addr) + '<br>'
+    + '<span style="font-size:10.5px;color:#94A3B8">Mensagem oficial automática · Assembleias &amp; Atas IBJP (Custo Zero · Trilha MP 2.200-2/2001)</span>'
+    + '</td></tr></table></td></tr></table></body></html>';
 }
 
 function jsonResp_(obj) {
