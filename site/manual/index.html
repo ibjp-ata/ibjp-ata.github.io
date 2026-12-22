@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="claro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manual Passo a Passo — Assembleias &amp; Atas IBJP</title>
+  <meta name="theme-color" content="#8B1E1A">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="../shared/styles.css?v=1.2.1">
+  <style>
+    :root { --man-max: 1020px; }
+    body {
+      background: #F4F6FA;
+      color: #182230;
+      font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+      margin: 0;
+    }
+
+    /* ── BARRA SUPERIOR FIXA (OCULTA NA IMPRESSÃO) ── */
+    .man-toolbar {
+      position: sticky; top: 0; z-index: 90;
+      background: rgba(255, 255, 255, .96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid #E2E8F0;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, .06);
+    }
+    .man-toolbar-in {
+      max-width: var(--man-max); margin: 0 auto; padding: 10px 18px;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .man-tb-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .man-brand-mini { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; color: var(--brand); }
+    .man-brand-mini img { width: 32px; height: 32px; border-radius: 8px; object-fit: contain; background: #fff; border: 1px solid #E2E8F0; padding: 2px; }
+    .man-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .man-tab {
+      border: 1.5px solid #CBD5E1; background: #fff; color: #334155;
+      border-radius: 999px; padding: 6px 13px;
+      font: 600 12px 'Poppins', sans-serif; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; transition: all .15s;
+    }
+    .man-tab:hover { border-color: var(--brand); color: var(--brand); }
+    .man-tab.on { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 3px 10px rgba(139, 30, 26, .28); }
+    .man-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+
+    /* ── FOLHA PRINCIPAL ── */
+    .man-wrap { max-width: var(--man-max); margin: 20px auto 54px; padding: 0 18px; }
+
+    /* Capa / Hero */
+    .man-cover {
+      background:
+        radial-gradient(640px 240px at 95% 0%, rgba(223, 90, 43, .45), transparent 65%),
+        linear-gradient(135deg, #5C110E 0%, #8B1E1A 100%);
+      color: #fff; border-radius: 20px; padding: 26px 30px; margin-bottom: 22px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, .16);
+    }
+    .man-cover-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+    .man-cover-logo {
+      width: 62px; height: 62px; border-radius: 14px; background: #fff; padding: 6px;
+      display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0, 0, 0, .2); flex: none;
+    }
+    .man-cover-logo img { width: 100%; height: 100%; object-fit: contain; }
+    .man-cover .kicker {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .28);
+      border-radius: 999px; padding: 4px 12px; font-size: 11px; font-weight: 700;
+      letter-spacing: .04em; text-transform: uppercase; margin-bottom: 6px;
+    }
+    .man-cover h1 { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.2; color: #fff; }
+    .man-cover p { margin: 8px 0 0; font-size: 13.2px; line-height: 1.6; opacity: .94; max-width: 820px; }
+    .man-cover-links {
+      margin-top: 16px; display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px;
+    }
+    .man-cover-link {
+      background: rgba(255, 255, 255, .13); border: 1px solid rgba(255, 255, 255, .22);
+      border-radius: 12px; padding: 10px 13px; font-size: 11.8px;
+    }
+    .man-cover-link b { display: block; font-size: 12.2px; margin-bottom: 2px; color: #fff; }
+    .man-cover-link code { color: #FEF08A; font-size: 11px; word-break: break-all; background: none; padding: 0; }
+
+    /* Índice Rápido */
+    .man-toc {
+      background: #fff; border: 1px solid #E2E8F0; border-radius: 16px;
+      padding: 16px 20px; margin-bottom: 22px; box-shadow: 0 2px 10px rgba(15, 23, 42, .04);
+    }
+    .man-toc h2 {
+      margin: 0 0 10px; font-size: 12.5px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: .05em; color: #64748B;
+    }
+    .man-toc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+    .toc-card {
+      border: 1.5px solid #E2E8F0; border-radius: 12px; padding: 11px 13px;
+      text-decoration: none; color: #182230; background: #F8FAFC; display: block; transition: all .15s;
+    }
+    .toc-card:hover { border-color: var(--brand); background: #fff; transform: translateY(-1px); }
+    .toc-card .num { display: inline-block; font-size: 10.5px; font-weight: 800; text-transform: uppercase; color: var(--brand); margin-bottom: 3px; }
+    .toc-card b { display: block; font-size: 13.5px; margin-bottom: 2px; }
+    .toc-card span { display: block; font-size: 11.5px; color: #475467; line-height: 1.45; }
+
+    /* Capítulos */
+    .man-chapter { margin-bottom: 28px; }
+    .man-chapter.hidden-sec { display: none !important; }
+    .chap-header {
+      display: flex; align-items: center; gap: 13px;
+      background: #fff; border: 1px solid #E2E8F0; border-left: 6px solid var(--brand);
+      border-radius: 14px; padding: 14px 18px; margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, .04);
+    }
+    .chap-num {
+      width: 40px; height: 40px; border-radius: 12px; background: var(--brand); color: #fff;
+      display: grid; place-items: center; font-size: 18px; font-weight: 800; flex: none;
+    }
+    .chap-header h2 { margin: 0; font-size: 18px; font-weight: 800; color: #0F172A; line-height: 1.2; }
+    .chap-header p { margin: 3px 0 0; font-size: 12.5px; color: #475467; }
+
+    /* Cartões de Passo */
+    .step-card {
+      background: #fff; border: 1px solid #E2E8F0; border-radius: 16px;
+      padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, .04);
+    }
+    .step-card h3 {
+      margin: 0 0 8px; font-size: 15.5px; font-weight: 700; color: #0F172A;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .step-card h3 .badge-step {
+      background: #FDECEC; color: var(--brand); border: 1px solid #F5C2C0;
+      border-radius: 8px; padding: 2px 8px; font-size: 11px; font-weight: 800;
+    }
+    .step-card p { margin: 0 0 10px; font-size: 13px; line-height: 1.62; color: #334155; }
+    .step-list { margin: 0 0 12px; padding-left: 20px; font-size: 12.8px; line-height: 1.65; color: #334155; }
+    .step-list li { margin-bottom: 5px; }
+    .step-list strong { color: #0F172A; }
+
+    /* Caixas de Dica */
+    .tip-box {
+      border-radius: 11px; padding: 10px 13px; font-size: 12.3px; line-height: 1.55;
+      margin: 10px 0 12px; display: flex; gap: 9px; align-items: flex-start;
+    }
+    .tip-box i { font-size: 16px; flex: none; margin-top: 1px; }
+    .tip-box.ok { background: #ECFDF3; border: 1px solid #ABEFC6; color: #065F46; }
+    .tip-box.warn { background: #FFFBEB; border: 1px solid #FDE68A; color: #78350F; }
+    .tip-box.info { background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E3A8A; }
+
+    /* Figuras & Prints Nítidos 2x Retina (ZERO quadriculado!) */
+    .fig-box { margin: 12px 0 4px; text-align: center; break-inside: avoid; }
+    .fig-frame {
+      display: inline-block; max-width: 100%; background: #0F172A;
+      border: 1px solid #CBD5E1; border-radius: 13px; overflow: hidden;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, .12); cursor: zoom-in;
+    }
+    .fig-frame img {
+      display: block; width: 100%; height: auto; background: #fff;
+      image-rendering: -webkit-optimize-contrast;
+    }
+    .fig-cap { margin-top: 7px; font-size: 11.5px; color: #64748B; font-weight: 500; }
+    .fig-cap b { color: #334155; }
+
+    /* Trio ou Par de telas de celular lado a lado */
+    .phone-pair {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 285px));
+      justify-content: center; gap: 22px; margin: 14px 0 6px;
+    }
+    .phone-trio {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 260px));
+      justify-content: center; gap: 18px; margin: 14px 0 6px;
+    }
+    .phone-wrap { text-align: center; break-inside: avoid; }
+    .phone-bezel {
+      background: #0F172A; border-radius: 26px; padding: 10px 8px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, .22);
+      border: 2px solid #334155; cursor: zoom-in;
+    }
+    .phone-bezel img {
+      display: block; width: 100%; height: auto; border-radius: 18px; background: #fff;
+      image-rendering: -webkit-optimize-contrast;
+    }
+
+    /* Tabela resumo */
+    .mini-tbl { width: 100%; border-collapse: collapse; font-size: 12.2px; margin: 8px 0 12px; }
+    .mini-tbl th {
+      background: #F1F5F9; color: #334155; text-align: left; padding: 8px 10px;
+      font-size: 11px; text-transform: uppercase; letter-spacing: .04em; border-bottom: 2px solid #CBD5E1;
+    }
+    .mini-tbl td { padding: 8px 10px; border-bottom: 1px solid #E2E8F0; vertical-align: top; line-height: 1.5; }
+
+    /* Lightbox de zoom */
+    .zoom-overlay {
+      position: fixed; inset: 0; z-index: 999; background: rgba(15, 23, 42, .88);
+      display: none; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out;
+    }
+    .zoom-overlay.on { display: flex; }
+    .zoom-overlay img { max-width: 96vw; max-height: 92vh; border-radius: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, .55); background: #fff; }
+
+    .man-footer {
+      text-align: center; font-size: 11.5px; color: #64748B;
+      padding: 18px 10px 8px; border-top: 1px solid #E2E8F0; margin-top: 24px;
+    }
+
+    @media (max-width: 780px) {
+      .man-cover { padding: 20px 18px; }
+      .man-cover h1 { font-size: 19px; }
+      .phone-pair, .phone-trio { grid-template-columns: minmax(0, 290px); }
+      .step-card { padding: 14px; }
+    }
+
+    /* ── IMPRESSÃO / SALVAR PDF A4 LIMPO E VETORIAL ── */
+    @page { size: A4 portrait; margin: 10mm 11mm 12mm 11mm; }
+    @media print {
+      body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .man-toolbar, .zoom-overlay, .no-print { display: none !important; }
+      .man-wrap { max-width: none; margin: 0; padding: 0; }
+      .man-cover { border-radius: 12px; padding: 13px 17px; margin-bottom: 10px; box-shadow: none; break-inside: avoid; }
+      .man-cover-logo { width: 46px; height: 46px; border-radius: 10px; padding: 4px; }
+      .man-cover .kicker { margin-bottom: 4px; font-size: 9.8px; padding: 2px 9px; }
+      .man-cover h1 { font-size: 17.5px; }
+      .man-cover p { font-size: 11px; line-height: 1.45; margin-top: 5px; }
+      .man-cover-links { margin-top: 9px; gap: 7px; }
+      .man-cover-link { padding: 7px 10px; font-size: 10.2px; border-radius: 9px; }
+      .man-cover-link b { font-size: 10.8px; margin-bottom: 1px; }
+      .man-cover-link code { font-size: 9.8px; }
+      .man-toc { box-shadow: none; padding: 10px 14px; margin-bottom: 10px; break-inside: avoid; }
+      .man-toc h2 { margin-bottom: 6px; font-size: 11px; }
+      .toc-card { padding: 8px 10px; }
+      .toc-card b { font-size: 11.8px; }
+      .toc-card span { font-size: 10.2px; }
+      .man-chapter { margin-bottom: 12px; }
+      .chap-header { box-shadow: none; padding: 9px 13px; margin-bottom: 9px; break-after: avoid; break-inside: avoid; }
+      .chap-num { width: 32px; height: 32px; font-size: 15px; border-radius: 9px; }
+      .chap-header h2 { font-size: 14.5px; }
+      .chap-header p { font-size: 10.8px; margin-top: 1px; }
+      .step-card { box-shadow: none; border-color: #CBD5E1; padding: 11px 14px; margin-bottom: 10px; break-inside: avoid; }
+      .step-card h3 { font-size: 13px; margin-bottom: 5px; break-after: avoid; }
+      .step-card p { font-size: 11.2px; line-height: 1.48; margin-bottom: 6px; }
+      .step-list { font-size: 11px; line-height: 1.48; margin-bottom: 7px; }
+      .step-list li { margin-bottom: 3px; }
+      .tip-box { padding: 7px 10px; font-size: 10.8px; margin: 7px 0 8px; break-inside: avoid; }
+      .mini-tbl { font-size: 10.5px; margin: 6px 0 8px; break-inside: avoid; }
+      .mini-tbl th, .mini-tbl td { padding: 5px 8px; }
+      .fig-box { margin: 7px 0 3px; break-inside: avoid; }
+      .fig-frame { box-shadow: none; border: 1px solid #94A3B8; border-radius: 9px; }
+      .fig-frame img { max-height: 104mm; width: auto; max-width: 100%; margin: 0 auto; }
+      .fig-cap { margin-top: 4px; font-size: 10px; }
+      .phone-pair { grid-template-columns: repeat(2, 54mm); gap: 9mm; margin: 8px 0 3px; break-inside: avoid; }
+      .phone-trio { grid-template-columns: repeat(3, 52mm); gap: 5mm; margin: 8px 0 3px; break-inside: avoid; }
+      .phone-bezel { box-shadow: none; padding: 5px 4px; border-radius: 15px; }
+      .phone-bezel img { border-radius: 11px; }
+      .man-footer { margin-top: 8px; padding: 8px 6px 0; font-size: 9.8px; break-inside: avoid; }
+      .man-chapter.page-break { page-break-before: always; break-before: page; }
+    }
+  </style>
+</head>
+<body>
+  <!-- BARRA SUPERIOR INTERATIVA (SOMENTE TELA) -->
+  <header class="man-toolbar no-print">
+    <div class="man-toolbar-in">
+      <div class="man-tb-row">
+        <div class="man-brand-mini">
+          <img src="../assets/logo-claro.png" alt="IBJP">
+          <span>Manual Visual Passo a Passo — Assembleias &amp; Atas IBJP</span>
+        </div>
+        <div class="man-actions">
+          <a class="btn sm" href="../"><i class="bi bi-phone"></i> App do Membro</a>
+          <a class="btn sm" href="../admin/"><i class="bi bi-lock"></i> Painel Secretaria</a>
+          <a class="btn sm" href="../telao/" target="_blank"><i class="bi bi-display"></i> Telão 16:9</a>
+          <button type="button" class="btn sm" id="btnCopyManLink"><i class="bi bi-clipboard"></i> Copiar Link</button>
+          <button type="button" class="btn pri sm" id="btnPrintPdf"><i class="bi bi-printer"></i> Imprimir / Salvar PDF</button>
+        </div>
+      </div>
+      <div class="man-tb-row">
+        <div class="man-tabs" role="tablist" aria-label="Filtrar manual por perfil">
+          <button type="button" class="man-tab on" data-guia="todos"><i class="bi bi-collection"></i> Manual Completo</button>
+          <button type="button" class="man-tab" data-guia="membresia"><i class="bi bi-phone"></i> 1. Membresia (Celular &amp; PC)</button>
+          <button type="button" class="man-tab" data-guia="mesario"><i class="bi bi-person-hearts"></i> 2. Modo Mesário</button>
+          <button type="button" class="man-tab" data-guia="secretaria"><i class="bi bi-briefcase"></i> 3. Secretaria, Tesouraria &amp; Diretoria</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="man-wrap">
+    <!-- CAPA DO MANUAL -->
+    <section class="man-cover">
+      <div class="man-cover-top">
+        <div class="man-cover-logo"><img src="../assets/logo-claro.png" alt="Logo IBJP"></div>
+        <div>
+          <div class="kicker"><i class="bi bi-shield-check"></i> Guia Oficial com Telas Reais · PC &amp; Celular (v1.2.1)</div>
+          <h1 id="coverTitle">Manual Passo a Passo — Assembleias &amp; Atas IBJP</h1>
+        </div>
+      </div>
+      <p id="coverDesc">
+        Guia ilustrado com telas reais em alta definição para a <strong>Igreja Batista no Jardim Paulista (Várzea Paulista/SP)</strong>.
+        Cobre do check-in no celular da membresia até a emissão da Ata Oficial em Papel Timbrado com <strong>Hash SHA-256</strong> pronta para assinatura no <strong>Gov.br</strong> e registro em Cartório (RTDPJ).
+      </p>
+      <div class="man-cover-links">
+        <div class="man-cover-link">
+          <b><i class="bi bi-phone"></i> App do Membro (Presença, Voto e Apreciação)</b>
+          <code>https://ibjp-ata.github.io/</code>
+        </div>
+        <div class="man-cover-link">
+          <b><i class="bi bi-shield-lock"></i> Painel da Secretaria &amp; Modo Mesário</b>
+          <code>https://ibjp-ata.github.io/admin/</code>
+        </div>
+        <div class="man-cover-link">
+          <b><i class="bi bi-display"></i> Telão 16:9 ao Vivo (Projetor)</b>
+          <code>https://ibjp-ata.github.io/telao/</code>
+        </div>
+      </div>
+    </section>
+
+    <!-- ÍNDICE RÁPIDO (EXIBIDO NO MANUAL COMPLETO) -->
+    <section class="man-toc" id="boxToc">
+      <h2><i class="bi bi-compass"></i> Sumário do Manual</h2>
+      <div class="man-toc-grid">
+        <a class="toc-card" href="#cap-membresia">
+          <span class="num">Capítulo 1</span>
+          <b>Membresia (Celular &amp; Telão)</b>
+          <span>Check-in por QR Code, voto aberto e secreto com recibo, e leitura da Ata em 1 toque sem baixar PDF.</span>
+        </a>
+        <a class="toc-card" href="#cap-mesario">
+          <span class="num">Capítulo 2</span>
+          <b>Modo Mesário (Apoio Presencial)</b>
+          <span>Acesso do diácono/mesário para confirmar presença e voto assistido de idosos e irmãos sem celular.</span>
+        </a>
+        <a class="toc-card" href="#cap-secretaria">
+          <span class="num">Capítulo 3</span>
+          <b>Secretaria, Tesouraria &amp; Diretoria</b>
+          <span>Rol Excel, PDF da Tesouraria em 1 clique, Rito Batista, Ata Timbrada SHA-256, Apreciação Prévia, Senha Temporária e Estatuto.</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════ -->
+    <!-- CAPÍTULO 1: MEMBRESIA (CELULAR & TELÃO) -->
+    <!-- ════════════════════════════════════════════════════════════════════ -->
+    <section class="man-chapter" id="cap-membresia" data-sec="membresia">
+      <div class="chap-header">
+        <div class="chap-num">1</div>
+        <div>
+          <h2>Guia da Membresia — Celular &amp; Telão ao Vivo</h2>
+          <p>Para todos os irmãos da igreja: sem instalar aplicativo, sem senha difícil e com sigilo garantido no voto secreto.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <h3><span class="badge-step">Passo 1.1</span> Como confirmar presença e votar pelo celular (3 passos)</h3>
+        <ol class="step-list">
+          <li><strong>Abra pelo QR Code ou WhatsApp:</strong> aponte a câmera do celular para o QR Code projetado no telão da igreja ou toque no link enviado no grupo oficial da IBJP (<code>https://ibjp-ata.github.io/</code>).</li>
+          <li><strong>Identifique-se com segurança:</strong> informe seu <strong>CPF</strong>, sua <strong>Data de Nascimento</strong> e o <strong>PIN de 6 dígitos</strong> mostrado no telão (quando aberto pelo QR Code, o PIN já vem preenchido!).</li>
+          <li><strong>Confirme presença e vote:</strong> toque em <strong>Confirmar Minha Presença</strong>. Assim que o Pastor abrir cada pauta da Ordem do Dia, a cédula aparece automaticamente na tela — basta escolher sua opção e clicar em <strong>Registrar Voto</strong>.</li>
+        </ol>
+        <div class="tip-box ok">
+          <i class="bi bi-incognito"></i>
+          <div><strong>Sigilo absoluto em votações secretas:</strong> em eleições de diretoria, pastor ou pautas secretas, o sistema grava um token criptográfico anônimo que impede votar duas vezes mas <strong>nunca vincula seu nome ou CPF à opção escolhida</strong> — nem o administrador consegue ver!</div>
+        </div>
+        <div class="phone-trio">
+          <div class="phone-wrap">
+            <div class="phone-bezel"><img src="img/01_membro_mob_login.png" alt="Tela de identificação do membro no celular"></div>
+            <div class="fig-cap"><b>1. Identificação:</b> CPF + Nascimento + PIN</div>
+          </div>
+          <div class="phone-wrap">
+            <div class="phone-bezel"><img src="img/02_membro_mob_presenca_voto.png" alt="Presença confirmada e votação aberta/secreta no celular"></div>
+            <div class="fig-cap"><b>2. Presença e Voto:</b> cédula ao vivo + recibo</div>
+          </div>
+          <div class="phone-wrap">
+            <div class="phone-bezel"><img src="img/03_membro_mob_apreciacao.png" alt="Leitura confortável da ata e confirmação em 1 toque no celular"></div>
+            <div class="fig-cap"><b>3. Apreciação Prévia:</b> leitura sem baixar PDF</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <h3><span class="badge-step">Passo 1.2</span> Apreciação Prévia da Ata no WhatsApp (sem baixar PDF!)</h3>
+        <p>
+          Antes da assembleia seguinte, a secretaria envia no grupo da igreja o link direto da Ata (ex.: <code>https://ibjp-ata.github.io/?apreciar=291</code>) com o resumo em tópicos.
+          Basta tocar no link para ler a ata inteira direto na tela do celular — sem precisar baixar arquivos nem ficar dando zoom — e no final escolher em <strong>1 toque</strong>:
+        </p>
+        <ul class="step-list">
+          <li><strong>Li e estou de acordo:</strong> confirma sua leitura prévia no painel da secretaria (informando apenas o CPF).</li>
+          <li><strong>Sugerir correção / parecer:</strong> envia sua observação ou ajuste de texto diretamente para a secretária revisar antes da sessão.</li>
+        </ul>
+      </div>
+
+      <div class="step-card">
+        <h3><span class="badge-step">Passo 1.3</span> Telão 16:9 ao Vivo no Projetor da Igreja</h3>
+        <p>
+          Durante a assembleia, a equipe de mídia abre <code>https://ibjp-ata.github.io/telao/</code> em tela cheia (tecla <strong>F11</strong>).
+          O telão exibe o <strong>QR Code gigante</strong>, o <strong>PIN da sessão</strong>, o <strong>quórum presente em tempo real</strong> e o gráfico percentual das pautas abertas e encerradas.
+        </p>
+        <div class="fig-box">
+          <div class="fig-frame"><img src="img/04_membro_pc_telao.png" alt="Telão 16:9 ao vivo da Assembleia IBJP"></div>
+          <div class="fig-cap"><b>Telão 16:9 (PC / Projetor):</b> QR Code, PIN, quórum ao vivo e apuração transparente em tempo real.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════ -->
+    <!-- CAPÍTULO 2: MODO MESÁRIO (CONTINGÊNCIA PRESENCIAL) -->
+    <!-- ════════════════════════════════════════════════════════════════════ -->
+    <section class="man-chapter page-break" id="cap-mesario" data-sec="mesario">
+      <div class="chap-header">
+        <div class="chap-num">2</div>
+        <div>
+          <h2>Guia do Mesário — Apoio Presencial na Mesa</h2>
+          <p>Para diáconos e equipe de apoio: inclusão total de irmãos idosos ou sem celular/internet na hora da assembleia.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <h3><span class="badge-step">Passo 2.1</span> Acesso ao Painel e Primeiro Login com Senha Temporária</h3>
+        <ol class="step-list">
+          <li>Acesse <code>https://ibjp-ata.github.io/admin/</code> no notebook, tablet ou celular da mesa de apoio.</li>
+          <li>Digite o <strong>usuário</strong> e a <strong>senha temporária</strong> enviados pela secretaria no WhatsApp (ex.: <code>IBJP-A7K4P9</code>).</li>
+          <li>No primeiro acesso, o sistema solicita automaticamente que você crie sua <strong>senha pessoal definitiva</strong> (mínimo 6 caracteres).</li>
+        </ol>
+        <div class="fig-box">
+          <div class="fig-frame"><img src="img/05_admin_login.png" alt="Tela de login do Painel Secretaria e Mesário"></div>
+          <div class="fig-cap"><b>Acesso Seguro (/admin/):</b> login individual com senhas criptografadas (hash irreversível) e trilha de auditoria.</div>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <h3><span class="badge-step">Passo 2.2</span> Registrar Presença e Voto Assistido em 1 Clique</h3>
+        <ol class="step-list">
+          <li>Na barra lateral esquerda, clique em <strong>Modo Mesário</strong>.</li>
+          <li>Digite parte do <strong>nome</strong> ou do <strong>CPF</strong> do irmão na caixa de busca.</li>
+          <li>Clique no botão verde <strong>Presença</strong> — o membro entra na hora na lista de presentes (com a origem <em>"Mesário: seu nome"</em> na auditoria do Anexo I).</li>
+          <li>Quando houver uma votação aberta, clique em <strong>Voto Assistido</strong>, selecione a opção declarada pelo irmão e confirme. O sistema emite o recibo e mantém o <strong>sigilo absoluto</strong> se a pauta for secreta!</li>
+        </ol>
+        <div class="fig-box">
+          <div class="fig-frame"><img src="img/06_mesario_registro.png" alt="Tela do Modo Mesário registrando presença e voto assistido"></div>
+          <div class="fig-cap"><b>Modo Mesário (PC / Tablet):</b> busca instantânea de membros ativos, confirmação de presença e voto assistido.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════ -->
+    <!-- CAPÍTULO 3: SECRETARIA, TESOURARIA & DIRETORIA -->
+    <!-- ════════════════════════════════════════════════════════════════════ -->
+    <section class="man-chapter page-break" id="cap-secretaria" data-sec="secretaria">
+      <div class="chap-header">
+        <div class="chap-num">3</div>
+        <div>
+          <h2>Guia da Secretaria, Tesouraria &amp; Diretoria (PC)</h2>
+          <p>Fluxo completo de ponta a ponta: preparação da pauta, condução ao vivo, Ata em Papel Timbrado SHA-256 e gestão de operadores.</p>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <h3><span class="badge-step">Passo 3.1</span> Rol de Membros — Modelo Excel, Ativo/Inativo e Proteção Jurídica</h3>
+        <ol class="step-list">
+          <li>Acesse a aba <strong>Rol de Membros</strong> no menu lateral.</li>
+          <li>Para cadastrar em lote, clique em <strong>Modelo Excel</strong> (baixa o arquivo <code>modelo-membros-ibjp.csv</code> pronto), preencha no Excel com Nome, CPF, Data de Nascimento e Cargo, e clique em <strong>Importar CSV / Planilha</strong>.</li>
+          <li>A coluna <strong>Nascimento / Idade</strong> destaca automaticamente maiores e menores de 18 anos para cumprir o <strong>Art. 10 § único do Estatuto</strong>.</li>
+          <li><strong>Regra de Ouro (Ativo / Inativo):</strong> quando um irmão muda de igreja ou falece, clique em <strong>Editar</strong> e desmarque <em>"Membro Ativo no Rol"</em>. O botão excluir (lixeira) é bloqueado automaticamente para quem já consta em alguma ata oficial, preservando a integridade histórica.</li>
+        </ol>
+        <div class="fig-box">
+          <div class="fig-frame"><img src="img/07_sec_membros_excel.png" alt="Rol de Membros da IBJP com Modelo Excel e Importação"></div>
+          <div class="fig-cap"><b>Rol de Membros:</b> Modelo Excel, importação em lote, cálculo automático de idade e status Ativo/Inativo.</div>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <h3><span class="badge-step">Passo 3.2</span> Criar Assembleia &amp; Controlar a Ordem do Dia ao Vivo</h3>
+        <ol class="step-list">
+          <li>Na aba <strong>Assembleia &amp; Pautas</strong>, clique em <strong>+ Nova Assembleia</strong>. O sistema já preenche automaticamente o próximo número sequencial de Ata, endereço da sede e nomes da Diretoria (Presidente e Secretária).</li>
+          <li>Cadastre as pautas em <strong>+ Adicionar Pauta</strong> (Ata anterior, Relatório Financeiro, Votação Aberta ou Voto Secreto).</li>
+          <li>No início da reunião, clique em <strong>Abrir Assembleia</strong>, depois em <strong>Projetar no Telão</strong> e em <strong>Copiar Link p/ WhatsApp</strong> para enviar aos membros.</li>
+          <li>Acompanhe o <strong>Quórum Presente</strong> nos cartões do topo e use <strong>Abrir Votação → Encerrar Votação</strong> em cada pauta.</li>
+        </ol>
+        <div class="fig-box">
+          <div class="fig-frame"><img src="img/08_sec_assembleia_pautas.png" alt="Painel principal da Assembleia ao vivo com PIN, Quórum e Pautas"></div>
+          <div class="fig-cap"><b>Assembleia &amp; Pautas (Ao Vivo):</b> PIN da sessão, link rápido WhatsApp, KPIs de quórum e controle de votações.</div>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <h3><span class="badge-step">Passo 3.3</span> Importar PDF do Relatório Financeiro em 1 Clique (Prova Real Automática)</h3>
+        <ol class="step-list">
+          <li>Ao clicar em <strong>+ Adicionar Pauta</strong>, selecione a categoria <strong>Relatório Financeiro</strong>.</li>
+          <li>Clique no botão verde <strong>Importar PDF da Tesouraria</strong> e escolha o PDF de fechamento mensal enviado pela tesouraria.</li>
+          <li>O sistema extrai apenas os <strong>totais consolidados</strong> direto no navegador (<strong>0 tokens de IA, 100% gratuito</strong> e sem expor CPFs/PIX individuais), realiza a <strong>prova real matemática</strong> (<code>Entradas + Saldo Anterior − Saídas = Saldo a Transportar</code>) e exibe o selo verde <strong>✓ Conferência Matemática 100% OK</strong>.</li>
+          <li>Os <strong>5 valores por extenso</strong> (padrão oficial das atas da IBJP) já são gerados automaticamente!</li>
+        </ol>
+        <div class="fig-box">
+          <div class="fig-frame"><img src="img/09_sec_financeiro_pdf.png" alt="Importação 1-clique do PDF da Tesouraria com conferência matemática 100% OK"></div>
+          <div class="fig-cap"><b>Tesouraria 1-Clique:</b> leitura direta do PDF + prova real matemática + 5 valores por extenso prontos para a Ata.</div>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <h3><span class="badge-step">Passo 3.4</span> Rito Parlamentar Batista ao Vivo (Propor · Apoiar · Discutir · Votar)</h3>
+        <p>
+          Na igreja batista, a proposição e o apoiamento continuam naturais e falados no plenário. Dentro do formulário de qualquer pauta, a secretária pode registrar em segundos:
+        </p>
+        <ul class="step-list">
+          <li><strong>Proponente e Apoiamento:</strong> quem apresentou a proposta e quem apoiou (ou <em>"apoiado em plenário"</em>).</li>
+          <li><strong>Anotações da Discussão / Esclarecimentos:</strong> resumo objetivo do debate, que já entra formatado no texto corrido da Ata.</li>
+          <li><strong>Proposta Substitutiva</strong> ou <strong>Deixar sobre a mesa:</strong> suporte completo às práticas parlamentares das assembleias batistas, além da trava estatutária de <strong>maiores de 18 anos (Art. 10)</strong>.</li>
+        </ul>
+        <div class="fig-box">
+          <div class="fig-frame"><img src="img/10_sec_rito_batista.png" alt="Campos do Rito Parlamentar Batista dentro da pauta"></div>
+          <div class="fig-cap"><b>Rito Parlamentar Batista:</b> Proponente, Apoiamento, Discussão, Proposta Substitutiva, Sobre a Mesa e trava 18+.</div>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <h3><span class="badge-step">Passo 3.5</span> Ata Oficial em Papel Timbrado com Logo, Anexos I/II e Hash SHA-256</h3>
+        <ol class="step-list">
+          <li>Após encerrar a sessão, abra a aba <strong>Ata &amp; PDF SHA-256</strong> e clique em <strong>Gerar Rascunho Padrão IBJP</strong>. O texto corrido completo nasce pronto (com abertura, quórum, valores financeiros por extenso, rito parlamentar e fechamento).</li>
+          <li>Se desejar, clique em <strong>Revisar com Gemini IA</strong> (polimento ortográfico mantendo números e deliberações intocados) e edite livremente qualquer frase.</li>
+          <li>Clique em <strong>Emitir PDF com SHA-256</strong>: o documento oficial é salvo no Google Drive da secretaria (<code>ibjp.secretaria@gmail.com</code>) já com <strong>Papel Timbrado e Logo da IBJP</strong> (ou Texto Puro Cartorário), <strong>Quadro de Assinaturas</strong>, <strong>Anexo I (Lista de Presença Auditável)</strong>, <strong>Anexo II (Mapa de Votações)</strong> e o código <strong>Hash SHA-256</strong> impresso no rodapé.</li>
+        </ol>
+        <div class="tip-box info">
+          <i class="bi bi-bank2"></i>
+          <div><strong>Assinatura Digital Gratuita &amp; Cartório:</strong> baixe o PDF gerado, assine gratuitamente pelo <strong>assinador.iti.br</strong> (Gov.br Prata/Ouro do Pastor Presidente e da 1ª Secretária) ou via e-CPF ICP-Brasil e protocole na <strong>Central RTDPJ Brasil</strong> (Cartório de Várzea Paulista/SP).</div>
+        </div>
+        <div class="fig-box">
+          <div class="fig-frame"><img src="img/11_sec_ata_timbrada_sha256.png" alt="Prévia oficial da Ata em Papel Timbrado com Logo da IBJP, Assinaturas, Anexos e Hash SHA-256"></div>
+          <div class="fig-cap"><b>Ata Oficial em Papel Timbrado:</b> Logo IBJP, texto corrido oficial, assinaturas Gov.br, Anexos I/II e Hash SHA-256.</div>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <h3><span class="badge-step">Passo 3.6</span> Publicar Apreciação Prévia no WhatsApp &amp; Acompanhar Pareceres</h3>
+        <ol class="step-list">
+          <li>Ainda na aba <strong>Ata &amp; PDF SHA-256</strong>, role até o bloco <strong>Apreciação Prévia no WhatsApp &amp; Pareceres</strong>.</li>
+          <li>Informe o prazo (ex.: <em>"até sábado às 21h"</em>) e um resumo rápido em tópicos, e clique em <strong>Publicar / Atualizar para Apreciação</strong>.</li>
+          <li>Clique em <strong>Copiar Mensagem p/ WhatsApp</strong> e cole no grupo da igreja. Na tabela abaixo, acompanhe em tempo real quem já confirmou <em>"Li e estou de acordo"</em> e marque os pareceres como <strong>Acatado</strong> ou <strong>Respondido</strong>.</li>
+        </ol>
+        <div class="fig-box">
+          <div class="fig-frame"><img src="img/12_sec_apreciacao_painel.png" alt="Bloco de Apreciação Prévia e Pareceres no Painel da Secretaria"></div>
+          <div class="fig-cap"><b>Apreciação Prévia:</b> controle de leituras confirmadas, pareceres dos membros e convite pronto para o WhatsApp.</div>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <h3><span class="badge-step">Passo 3.7</span> Configurações Editáveis, Perfis Personalizados e Senha Temporária via WhatsApp</h3>
+        <ol class="step-list">
+          <li>Na aba <strong>Configurações</strong>, tudo é editável sem mexer em código: nome da igreja, endereço, CNPJ, estilo do PDF (<strong>Papel Timbrado com Logo</strong> ou <strong>Texto Puro</strong>), modelos de abertura/fechamento, os <strong>7 cargos da Diretoria</strong> (com alerta de vencimento de mandato), quóruns do Estatuto e chave Gemini IA (com seleção automática gratuita <em>Flash-Lite</em>).</li>
+          <li>Em <strong>Perfis &amp; Permissões Personalizadas</strong>, crie perfis sob medida (ex.: <em>Secretaria</em>, <em>Mesário</em>, <em>Tesouraria</em>, <em>Mídia/Telão</em>) e marque <em>"Receber e-mails/OTP"</em> apenas em quem precisa — protegendo a cota gratuita de 100 e-mails/dia do Gmail.</li>
+          <li>Em <strong>Operadores do Painel</strong>, ao clicar em <strong>+ Novo Operador</strong> ou <strong>Enviar / Resetar</strong>, o sistema gera uma <strong>Senha Temporária de 1º acesso</strong> (troca obrigatória no login) e abre a tela de <strong>Convite Pronto</strong> com mensagem personalizada e botões oficiais <strong>Enviar no WhatsApp</strong> e <strong>Copiar Mensagem</strong>!</li>
+        </ol>
+        <div class="fig-box">
+          <div class="fig-frame"><img src="img/13_sec_config_perfis.png" alt="Configurações Gerais e Perfis Personalizados com controle de cota Gmail"></div>
+          <div class="fig-cap"><b>Configurações &amp; Perfis:</b> tudo 100% editável e controle granular de permissões e e-mail OTP.</div>
+        </div>
+        <div class="fig-box" style="margin-top:14px">
+          <div class="fig-frame"><img src="img/14_sec_senha_temp_whatsapp.png" alt="Modal de Convite Pronto com Senha Temporária, ícones oficiais e botões Enviar no WhatsApp e Copiar"></div>
+          <div class="fig-cap"><b>Convite de 1º Acesso / Senha Temporária:</b> mensagem personalizada com ícones oficiais para WhatsApp ou copiar em 1 clique.</div>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <h3><span class="badge-step">Resumo</span> Tabela Rápida de Quóruns — Estatuto da IBJP (Várzea Paulista/SP)</h3>
+        <table class="mini-tbl">
+          <thead>
+            <tr><th>Tipo / Artigo</th><th>Convocação</th><th>1ª Chamada</th><th>2ª Chamada</th><th>Aprovação</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Ordinária</strong> (Art. 5º § 5º)</td><td>Regimento Interno</td><td>25% dos ativos</td><td>30 min depois · qualquer nº</td><td>Maioria simples</td></tr>
+            <tr><td><strong>Extraordinária</strong> (Art. 6º A–D)</td><td>Mín. 8 dias antes</td><td>50% + 1 dos ativos</td><td>30 min depois · 1/3 dos ativos</td><td>Maioria absoluta</td></tr>
+            <tr><td><strong>Reforma Estatutária</strong> (Art. 27)</td><td>Mín. 8 dias (Presencial)</td><td>Maioria absoluta</td><td>1 hora depois · qualquer nº</td><td><strong>2/3 dos presentes</strong> (+ visto OAB)</td></tr>
+            <tr><td><strong>Eleição de Pastor</strong> (Art. 22)</td><td>Extraordinária</td><td>Art. 6º</td><td>Art. 6º</td><td><strong>Sempre Voto Secreto</strong></td></tr>
+            <tr><td><strong>Maioridade Civil</strong> (Art. 10 § único)</td><td colspan="4">Membros menores de 18 anos não compõem a Diretoria nem votam em pautas marcadas como <code>18+ (Art. 10)</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="man-footer">
+      <strong>Igreja Batista no Jardim Paulista (IBJP)</strong> · Av. Pacaembú, 696 · Jardim Paulista · Várzea Paulista/SP<br>
+      Sistema de Assembleias e Atas Digitais (v1.2.1) · Custo Zero Mensal · Trilha de Auditoria MP 2.200-2/2001 &amp; Hash SHA-256
+    </footer>
+  </main>
+
+  <!-- LIGHTBOX DE ZOOM -->
+  <div class="zoom-overlay" id="zoomOverlay" aria-hidden="true">
+    <img id="zoomImg" src="" alt="Visualização ampliada">
+  </div>
+
+  <script>
+    (function () {
+      const TITLES = {
+        todos: ['Manual Passo a Passo — Assembleias & Atas IBJP', 'Guia completo ilustrado com telas reais (PC & Celular) para Membresia, Modo Mesário, Secretaria, Tesouraria e Diretoria.'],
+        membresia: ['Guia da Membresia — Celular & Telão ao Vivo', 'Como confirmar presença pelo QR Code, votar com sigilo no celular e ler a Ata em 1 toque sem baixar PDF.'],
+        mesario: ['Guia do Mesário — Apoio Presencial na Mesa', 'Como confirmar presença e lançar voto assistido para irmãos idosos ou sem celular durante a assembleia.'],
+        secretaria: ['Guia da Secretaria, Tesouraria & Diretoria', 'Passo a passo operacional: Rol Excel, PDF da Tesouraria em 1 clique, Rito Batista, Ata Timbrada SHA-256, Apreciação Prévia e Operadores.']
+      };
+
+      function applyGuia(guia) {
+        const g = TITLES[guia] ? guia : 'todos';
+        document.querySelectorAll('.man-tab').forEach(b => b.classList.toggle('on', b.dataset.guia === g));
+        document.getElementById('boxToc').style.display = g === 'todos' ? 'block' : 'none';
+        document.querySelectorAll('.man-chapter').forEach(sec => {
+          const show = g === 'todos' || sec.dataset.sec === g;
+          sec.classList.toggle('hidden-sec', !show);
+          if (g !== 'todos') sec.classList.remove('page-break');
+          else if (sec.dataset.sec !== 'membresia') sec.classList.add('page-break');
+        });
+        document.getElementById('coverTitle').textContent = TITLES[g][0];
+        document.getElementById('coverDesc').textContent = TITLES[g][1];
+        const url = new URL(location.href);
+        if (g === 'todos') url.searchParams.delete('guia'); else url.searchParams.set('guia', g);
+        history.replaceState(null, '', url.toString());
+      }
+
+      document.querySelectorAll('.man-tab').forEach(b => {
+        b.onclick = () => applyGuia(b.dataset.guia);
+      });
+      document.getElementById('btnPrintPdf').onclick = () => window.print();
+      document.getElementById('btnCopyManLink').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(location.href);
+          alert('Link deste guia copiado para a área de transferência!');
+        } catch (_) { prompt('Copie o link:', location.href); }
+      };
+
+      const ov = document.getElementById('zoomOverlay');
+      const zi = document.getElementById('zoomImg');
+      document.querySelectorAll('.fig-frame img, .phone-bezel img').forEach(img => {
+        img.addEventListener('click', () => {
+          zi.src = img.src;
+          ov.classList.add('on');
+          ov.setAttribute('aria-hidden', 'false');
+        });
+      });
+      ov.onclick = () => { ov.classList.remove('on'); ov.setAttribute('aria-hidden', 'true'); };
+
+      const initGuia = new URLSearchParams(location.search).get('guia') || 'todos';
+      applyGuia(initGuia);
+    })();
+  </script>
+</body>
+</html>

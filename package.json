@@ -9,7 +9,8 @@
     "simulador": "node server/simulador.js",
     "video:desktop": "node tutorial-video/render.mjs desktop",
     "video:mobile": "node tutorial-video/render.mjs mobile",
-    "video:secretaria": "node tutorial-video/render.mjs secretaria"
+    "video:secretaria": "node tutorial-video/render.mjs secretaria",
+    "manual:pdf": "node scripts/gerar_manual_prints.mjs"
   },
   "engines": {
     "node": ">=18.0.0"
