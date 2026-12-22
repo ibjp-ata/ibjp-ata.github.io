@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2 Cuidados Essenciais com PDF Assinado no Gov.br</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Poppins',sans-serif;background:#F1F5F9;color:#0F172A;padding:14px 12px}
+    .hdr{background:linear-gradient(135deg,#0F172A,#1E3A8A);color:#fff;border-radius:16px;padding:14px;margin-bottom:12px}
+    .hdr .k{font-size:10px;font-weight:700;color:#93C5FD;letter-spacing:.06em;text-transform:uppercase}
+    .hdr h1{font-size:16px;font-weight:800;line-height:1.25;margin-top:3px}
+    .box{border-radius:15px;padding:14px;margin-bottom:11px;box-shadow:0 4px 12px rgba(15,23,42,.06)}
+    .ok-box{background:#ECFDF5;border:2px solid #16A34A}
+    .bad-box{background:#FEF2F2;border:2px solid #DC2626}
+    .box h2{font-size:14.5px;font-weight:800;display:flex;align-items:center;gap:7px;margin-bottom:6px}
+    .ok-box h2{color:#15803D}.bad-box h2{color:#B91C1C}
+    .box ul{padding-left:18px;font-size:12.4px;line-height:1.55;color:#1E293B}
+    .box li{margin-bottom:5px}
+    .names{margin-top:8px;background:#fff;border:1px dashed #16A34A;border-radius:10px;padding:8px 10px;font-family:Consolas,monospace;font-size:10.5px;color:#14532D;line-height:1.65}
+    .iti{background:#fff;border:1.5px solid #CBD5E1;border-radius:14px;padding:12px 13px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.45;color:#334155}
+    .iti i{font-size:26px;color:#16A34A;flex:none}
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div class="k"><i class="bi bi-shield-check"></i> Dúvida Frequente · Padrão PAdES / ITI</div>
+    <h1>Mudar o nome do arquivo quebra a assinatura? NÃO!</h1>
+  </div>
+
+  <div class="box ok-box">
+    <h2><i class="bi bi-check-circle-fill"></i> PODE FAZER SEM MEDO</h2>
+    <ul>
+      <li><strong>Renomear o arquivo</strong> quantas vezes quiser (o Gov.br valida o conteúdo interno, nunca o nome!).</li>
+      <li><strong>Assinar em corrente</strong> (2º, 3º, 4º assinante sempre em cima do arquivo anterior).</li>
+      <li><strong>Enviar como arquivo</strong> no WhatsApp, E-mail ou Google Drive.</li>
+    </ul>
+    <div class="names">
+      ata_sec.pdf → ata_pastor.pdf →<br>
+      <strong>ATA_291_2_FINAL_ASSINADA_GOVBR.pdf ✓</strong>
+    </div>
+  </div>
+
+  <div class="box bad-box">
+    <h2><i class="bi bi-x-octagon-fill"></i> NUNCA FAÇA DEPOIS DE ASSINADO</h2>
+    <ul>
+      <li><strong>NÃO editar texto</strong> no Word/editor de PDF.</li>
+      <li><strong>NÃO usar "Imprimir → Salvar como PDF"</strong>.</li>
+      <li><strong>NÃO passar em sites de "comprimir PDF"</strong> — isso muda os bytes e invalida as assinaturas (proteção antifraude!).</li>
+    </ul>
+  </div>
+
+  <div class="iti">
+    <i class="bi bi-patch-check-fill"></i>
+    <div>Conferência oficial gratuita em <strong>validar.iti.gov.br</strong> — mostra todas as assinaturas válidas com data e hora!</div>
+  </div>
+</body>
+</html>

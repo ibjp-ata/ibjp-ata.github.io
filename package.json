@@ -11,6 +11,7 @@
     "video:mobile": "node tutorial-video/render.mjs mobile",
     "video:secretaria": "node tutorial-video/render.mjs secretaria",
     "video:assinatura": "node tutorial-video/render.mjs assinatura",
+    "video:assinatura:mobile": "node tutorial-video/render.mjs assinatura-mobile",
     "manual:pdf": "node scripts/gerar_manual_prints.mjs"
   },
   "engines": {

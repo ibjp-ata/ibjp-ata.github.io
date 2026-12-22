@@ -1,0 +1,80 @@
+{
+  "brandName": "Guia Rápido · Assinatura Gov.br IBJP",
+  "presenterName": "Pr. Rogerinho Ramos",
+  "mode": "mobile",
+  "outputDir": "./saida-assinatura-govbr-mobile-9x16",
+  "outputFileName": "Tutorial_Assinatura_GovBr_Celular_9x16.mp4",
+  "introVideo": "",
+  "outroVideo": "",
+  "pipSide": "right",
+  "palette": {
+    "accent": "#8B1E1A",
+    "accent2": "#DF5A2B"
+  },
+  "hideSelectors": [
+    "#boxDemoAdmin",
+    "#boxDemoLocal"
+  ],
+  "scenes": [
+    {
+      "id": "gmob_01_corrente_govbr",
+      "pill": "Passo 1 · 2 Assinaturas",
+      "titleHtml": "Como Assinar o <strong>Mesmo PDF no Gov.br</strong>",
+      "subtitle": "Grátis · Ilimitado · 2 minutos no domingo",
+      "url": "file:///D:/Projetos%202026%20Antigravity/ata-ibjp/tutorial-video/demo-govbr-mobile.html",
+      "waitMs": 1100,
+      "voiceText": "Graça e paz! Neste vídeo rapidinho para assistir no celular, veja como assinar a Ata da IBJP de graça no Gov ponto br. É igual uma folha de papel: primeiro a secretária assina o PDF oficial no assinador ponto iti ponto br e baixa. Depois o Pastor assina esse mesmo arquivo já assinado por ela! Dica de ouro: no domingo, em dois minutinhos no mesmo notebook da secretaria, os dois assinam seguidos sem o Pastor precisar mexer em pasta nenhuma!",
+      "actions": [
+        { "type": "wait", "ms": 1800, "frames": 10 },
+        { "type": "scroll", "deltaY": 160, "steps": 5 },
+        { "type": "wait", "ms": 1400, "frames": 8 }
+      ],
+      "captions": [
+        { "s": 0.02, "e": 0.36, "text": "<strong>1ª Secretária</strong> assina no <strong>assinador.iti.br</strong> e baixa o PDF" },
+        { "s": 0.38, "e": 0.70, "text": "<strong>Pastor</strong> assina <strong>ESSE MESMO arquivo</strong> — 2 carimbos juntos!" },
+        { "s": 0.72, "e": 0.97, "text": "<strong>No domingo em 2 min:</strong> no mesmo notebook, zero complicação!" }
+      ]
+    },
+    {
+      "id": "gmob_02_dois_cuidados",
+      "pill": "Passo 2 · 2 Cuidados de Ouro",
+      "titleHtml": "Renomear Pode! <strong>Editar Não!</strong>",
+      "subtitle": "O Gov.br reconhece todos os assinantes",
+      "url": "file:///D:/Projetos%202026%20Antigravity/ata-ibjp/tutorial-video/demo-cuidados-govbr-mobile.html",
+      "waitMs": 1100,
+      "voiceText": "E fica tranquilo com o nome do arquivo! Cada pessoa pode salvar com um nome diferente e mandar no WhatsApp ou e-mail — o Gov ponto br valida o conteúdo interno e reconhece a primeira, segunda, terceira e quarta assinaturas normalmente em validar ponto iti ponto gov ponto br. Os únicos dois cuidados são: sempre assinar um em cima do arquivo do outro, e nunca editar, compactar ou imprimir como PDF depois de assinado!",
+      "actions": [
+        { "type": "wait", "ms": 1800, "frames": 10 },
+        { "type": "scroll", "deltaY": 160, "steps": 5 },
+        { "type": "wait", "ms": 1400, "frames": 8 }
+      ],
+      "captions": [
+        { "s": 0.02, "e": 0.36, "text": "<strong>Pode renomear à vontade!</strong> O Gov.br valida o conteúdo, não o nome" },
+        { "s": 0.38, "e": 0.70, "text": "Sempre assinar <strong>em corrente</strong> (um em cima do arquivo anterior)" },
+        { "s": 0.72, "e": 0.97, "text": "<strong>Nunca editar, compactar</strong> ou Imprimir como PDF após assinado!" }
+      ]
+    },
+    {
+      "id": "gmob_03_travar_backup",
+      "pill": "Passo 3 · Trava & Backup",
+      "titleHtml": "Subir Final, <strong>Travar e Backup Automático</strong>",
+      "subtitle": "ibjp-ata.github.io/admin/",
+      "url": "http://127.0.0.1:3044/admin/",
+      "waitMs": 1100,
+      "voiceText": "Por fim, a secretária sobe o PDF com as duas assinaturas no botão verde Subir PDF Final e Travar Ata! O sistema renomeia sozinho, guarda na pasta do ano no Google Drive, trava a ata contra alterações e envia automaticamente um e-mail institucional bonito com o PDF de backup em anexo. Tudo a custo zero! Abraço fraterno, Pastor Rogerinho Ramos!",
+      "actions": [
+        { "type": "eval", "code": "(()=>{ if(document.querySelector('#inpLogin')){ window.__svf.setInput(document.querySelector('#inpLogin'), 'admin'); window.__svf.setInput(document.querySelector('#inpPass'), 'ibjp2026'); } })()", "waitMs": 250, "holdFrames": 2 },
+        { "type": "clickSelector", "selector": "#btnLogin", "waitMs": 1100, "holdFrames": 3 },
+        { "type": "eval", "code": "(()=>{ const b=document.querySelector('.sb-item[data-tab=\"ata\"]'); if(b) b.click(); })()", "waitMs": 700, "holdFrames": 3 },
+        { "type": "eval", "code": "(()=>{ const c=document.querySelector('#cardAssinaturaGov'); if(c) c.scrollIntoView({behavior:'smooth',block:'start'}); })()", "waitMs": 800, "holdFrames": 6 },
+        { "type": "eval", "code": "(()=>{ fetch('/assets/demo-relatorio-tesouraria.pdf').then(r=>r.blob()).then(b=>{ const f=new File([b],'ATA_291_govbr_assinado.pdf',{type:'application/pdf'}); const dt=new DataTransfer(); dt.items.add(f); window.confirm=()=>true; const inp=document.querySelector('#inpPdfFinal'); inp.files=dt.files; inp.dispatchEvent(new Event('change')); }); })()", "waitMs": 1400, "holdFrames": 6 },
+        { "type": "eval", "code": "(()=>{ const b=document.querySelector('#boxAtaTravada'); if(b) b.scrollIntoView({behavior:'smooth',block:'center'}); })()", "waitMs": 800, "holdFrames": 8 }
+      ],
+      "captions": [
+        { "s": 0.02, "e": 0.36, "text": "Clique em <strong>Subir PDF Final &amp; Travar Ata</strong> — renomeia sozinho!" },
+        { "s": 0.38, "e": 0.70, "text": "<strong>Ata TRAVADA</strong> no Drive + <strong>e-mail HTML de backup automático</strong>" },
+        { "s": 0.72, "e": 0.98, "text": "Simples, seguro e R$ 0/mês · <strong>Pr. Rogerinho Ramos</strong>" }
+      ]
+    }
+  ]
+}
