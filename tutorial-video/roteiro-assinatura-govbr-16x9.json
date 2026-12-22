@@ -1,0 +1,99 @@
+{
+  "brandName": "Guia Fácil · Assinatura Gov.br & Backup IBJP",
+  "presenterName": "Pr. Rogerinho Ramos",
+  "mode": "desktop",
+  "outputDir": "./saida-assinatura-govbr-16x9",
+  "outputFileName": "Tutorial_Assinatura_GovBr_e_Backup_16x9.mp4",
+  "introVideo": "",
+  "outroVideo": "",
+  "pipSide": "right",
+  "palette": {
+    "accent": "#8B1E1A",
+    "accent2": "#DF5A2B"
+  },
+  "hideSelectors": [
+    "#boxDemoAdmin",
+    "#boxDemoLocal"
+  ],
+  "scenes": [
+    {
+      "id": "gov_01_checklist_emissao",
+      "pill": "Passo 1 · Emissão Segura",
+      "titleHtml": "Conferência Prévia e <strong>PDF Oficial SHA-256</strong>",
+      "subtitle": "Só emite o definitivo após apreciação e aprovação",
+      "url": "http://127.0.0.1:3044/admin/",
+      "waitMs": 1100,
+      "voiceText": "Graça e paz! Neste guia bem simples para a nossa secretaria e para o Pastor, vou mostrar como assinar a Ata oficialmente de graça no Gov ponto br, travar contra alterações e fazer o backup automático. Primeiro, depois que a ata já foi apreciada pela igreja e aprovada na assembleia, clicamos em Emitir PDF com SHA 256. O sistema abre uma tela de conferência mostrando as leituras e perguntando se já foi aprovada — clicamos em Emitir PDF Oficial e ele já salva na pasta certa do Google Drive.",
+      "actions": [
+        { "type": "eval", "code": "(()=>{ if(document.querySelector('#inpLogin')){ window.__svf.setInput(document.querySelector('#inpLogin'), 'admin'); window.__svf.setInput(document.querySelector('#inpPass'), 'ibjp2026'); } })()", "waitMs": 250, "holdFrames": 2 },
+        { "type": "clickSelector", "selector": "#btnLogin", "waitMs": 1100, "holdFrames": 3 },
+        { "type": "clickSelector", "selector": ".sb-item[data-tab=\"ata\"]", "waitMs": 700, "holdFrames": 4 },
+        { "type": "clickSelector", "selector": "#btnGerarRascunho", "waitMs": 700, "holdFrames": 3 },
+        { "type": "clickSelector", "selector": "#btnEmitirPdf", "waitMs": 800, "holdFrames": 8 },
+        { "type": "clickSelector", "selector": "#btnConfPdfOficial", "waitMs": 1000, "holdFrames": 6 }
+      ],
+      "captions": [
+        { "s": 0.02, "e": 0.34, "text": "A secretária encerra na igreja e faz a Ata <strong>com calma em casa</strong>" },
+        { "s": 0.36, "e": 0.70, "text": "<strong>Tela de conferência</strong> avisa se houve Apreciação Prévia e pareceres" },
+        { "s": 0.72, "e": 0.97, "text": "<strong>PDF Oficial com SHA-256</strong> salvo na pasta do ano no Google Drive" }
+      ]
+    },
+    {
+      "id": "gov_02_fluxo_mesmo_pdf",
+      "pill": "Passo 2 · 2 Assinaturas no Mesmo PDF",
+      "titleHtml": "Como Assinar no <strong>Gov.br (100% Grátis)</strong>",
+      "subtitle": "Secretária → Pastor no mesmo arquivo (2 minutos!)",
+      "url": "file:///D:/Projetos%202026%20Antigravity/ata-ibjp/tutorial-video/demo-govbr-fluxo.html",
+      "waitMs": 1200,
+      "voiceText": "Agora olha como é simples colocar as duas assinaturas na mesma folha: pense no PDF como uma folha de papel! A secretária entra no assinador ponto iti ponto br, assina com o Gov ponto br dela e baixa o arquivo — ele sai com o primeiro carimbo. Em seguida, para ficar super prático para o Pastor, no domingo mesmo no notebook da secretaria ela clica em Sair, o Pastor entra no Gov ponto br dele confirmando no celular, ela escolhe esse mesmo arquivo que acabou de baixar e ele clica em Assinar. Pronto! Os dois carimbos oficiais ficam juntos no mesmo PDF!",
+      "actions": [
+        { "type": "wait", "ms": 1800, "frames": 10 },
+        { "type": "wait", "ms": 1800, "frames": 10 }
+      ],
+      "captions": [
+        { "s": 0.02, "e": 0.34, "text": "<strong>1ª Secretária</strong> assina no <strong>assinador.iti.br</strong> (Gov.br Prata/Ouro grátis)" },
+        { "s": 0.36, "e": 0.70, "text": "<strong>Pastor Presidente</strong> assina <strong>esse mesmo PDF</strong> — 2 carimbos na mesma folha!" },
+        { "s": 0.72, "e": 0.97, "text": "<strong>Dica de ouro:</strong> no domingo, 2 minutinhos juntos no mesmo computador!" }
+      ]
+    },
+    {
+      "id": "gov_03_subir_travar_ata",
+      "pill": "Passo 3 · Arquivar & Travar",
+      "titleHtml": "Subir PDF Final e <strong>Travar a Ata</strong>",
+      "subtitle": "Renomeia sozinho e protege contra edições acidentais",
+      "url": "http://127.0.0.1:3044/admin/",
+      "waitMs": 1100,
+      "voiceText": "Com o PDF final assinado pelos dois em mãos, voltamos no painel e clicamos no botão verde Subir PDF Final e Travar Ata! Ninguém precisa digitar nome de arquivo nem procurar pasta: o sistema renomeia automaticamente para o padrão oficial, guarda na pasta de Atas Assinadas do Google Drive e trava o editor com o cadeado verde — impedindo qualquer alteração acidental no futuro. E se estiverem à distância, o Passo Um também envia o link direto para o WhatsApp do Pastor!",
+      "actions": [
+        { "type": "eval", "code": "(()=>{ if(document.querySelector('#secLogin') && document.querySelector('#secLogin').style.display!=='none'){ document.querySelector('#inpLogin').value='admin'; document.querySelector('#inpPass').value='ibjp2026'; document.querySelector('#btnLogin').click(); } })()", "waitMs": 1000, "holdFrames": 2 },
+        { "type": "clickSelector", "selector": ".sb-item[data-tab=\"ata\"]", "waitMs": 700, "holdFrames": 3 },
+        { "type": "eval", "code": "(()=>{ const c=document.querySelector('#cardAssinaturaGov'); if(c) c.scrollIntoView({behavior:'smooth',block:'center'}); })()", "waitMs": 800, "holdFrames": 7 },
+        { "type": "eval", "code": "(()=>{ fetch('/assets/demo-relatorio-tesouraria.pdf').then(r=>r.blob()).then(b=>{ const f=new File([b],'ATA_291_govbr_assinado.pdf',{type:'application/pdf'}); const dt=new DataTransfer(); dt.items.add(f); window.confirm=()=>true; const inp=document.querySelector('#inpPdfFinal'); inp.files=dt.files; inp.dispatchEvent(new Event('change')); }); })()", "waitMs": 1400, "holdFrames": 7 },
+        { "type": "eval", "code": "(()=>{ const b=document.querySelector('#boxAtaTravada'); if(b) b.scrollIntoView({behavior:'smooth',block:'center'}); })()", "waitMs": 800, "holdFrames": 8 }
+      ],
+      "captions": [
+        { "s": 0.02, "e": 0.35, "text": "Clique em <strong>Subir PDF Final &amp; Travar Ata</strong> — zero nomeação manual" },
+        { "s": 0.37, "e": 0.70, "text": "Salvo automaticamente em <strong>02_Atas_Assinadas_GovBr</strong> no Google Drive" },
+        { "s": 0.72, "e": 0.97, "text": "<strong>Ata TRAVADA</strong> contra edições acidentais (com trilha de auditoria)" }
+      ]
+    },
+    {
+      "id": "gov_04_email_backup_drive",
+      "pill": "Passo 4 · Backup Automático 3-2-1",
+      "titleHtml": "E-mail Institucional e <strong>Pastas no Drive</strong>",
+      "subtitle": "Cópia 2 automática + Backup Mensal da Planilha (R$ 0/mês)",
+      "url": "file:///D:/Projetos%202026%20Antigravity/ata-ibjp/tutorial-video/demo-email-backup.html",
+      "waitMs": 1200,
+      "voiceText": "E na mesma hora em que a secretária trava a ata, o sistema dispara automaticamente este e-mail institucional bonito com o PDF assinado em anexo e o código Hash SHA 256 para o e-mail do Pastor e da liderança — garantindo uma segunda cópia fora da conta da secretaria! Além disso, a pasta Atas Oficiais IBJP no Google Drive fica organizada por ano, compartilhada em somente leitura, e todo dia primeiro faz backup automático da planilha inteira. Tudo a custo zero mensal! Abraço fraterno, Pastor Rogerinho Ramos!",
+      "actions": [
+        { "type": "wait", "ms": 1800, "frames": 10 },
+        { "type": "wait", "ms": 1800, "frames": 10 }
+      ],
+      "captions": [
+        { "s": 0.02, "e": 0.36, "text": "<strong>E-mail HTML oficial automático</strong> com o PDF assinado anexado (Cópia 2)" },
+        { "s": 0.38, "e": 0.70, "text": "<strong>Pastas por ano no Drive</strong> compartilhadas em Somente Leitura" },
+        { "s": 0.72, "e": 0.98, "text": "<strong>Backup mensal automático</strong> da planilha · Pr. Rogerinho Ramos" }
+      ]
+    }
+  ]
+}

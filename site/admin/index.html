@@ -324,53 +324,6 @@
             <div class="kpi"><div class="lbl">Validação / Cota Gmail</div><div class="val" id="kpiValidacao">—</div><div class="sub" id="kpiGmailSub">—</div></div>
           </div>
 
-          <!-- Fluxo Guiado de Assinatura Digital Gov.br (2 Assinaturas) + Trava Imutável + Backup Automático -->
-          <div class="card" id="cardAssinaturaGov">
-            <div class="card-tit">
-              <h2><i class="bi bi-patch-check-fill" style="color:var(--ok)"></i> Assinatura Digital Fácil (Gov.br) &amp; Arquivo Seguro</h2>
-              <span class="badge info" id="bdgStatusAssinatura">Aguardando PDF</span>
-            </div>
-            <div class="alert info" style="margin-bottom:12px;font-size:12.5px">
-              <i class="bi bi-lightbulb-fill" style="font-size:18px"></i>
-              <div><strong>Dica prática para facilitar ao Pastor e à Secretária:</strong> o nome do arquivo é padronizado e salvo automaticamente na pasta certa do Google Drive! Se preferir, podem assinar juntos em 2 minutos no mesmo computador (Secretária assina no Gov.br → sai → Pastor entra no Gov.br dele e assina o mesmo arquivo → sobe direto no <strong>Passo 3</strong>).</div>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-bottom:12px">
-              <div style="border:1.5px solid var(--borda);border-radius:12px;padding:12px;background:var(--bg-subtle)">
-                <div style="font-size:11.5px;font-weight:800;color:var(--brand);text-transform:uppercase;margin-bottom:4px">Passo 1 · 1ª Secretária</div>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--txt2)">Baixe o PDF oficial, assine gratuitamente no <strong>Gov.br</strong> e suba aqui (ou vá direto ao Passo 3 se o Pastor já assinou junto).</p>
-                <div style="display:flex;flex-direction:column;gap:6px">
-                  <a class="btn sm" id="lnkAssinadorGov" href="https://assinador.iti.br" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Abrir Assinador Gov.br (Grátis)</a>
-                  <button type="button" class="btn sm" id="btnSubirPdfSec"><i class="bi bi-upload"></i> Subir PDF Assinado (Secretária)</button>
-                  <button type="button" class="btn zap sm" id="btnEnviarPastorZap" style="display:none"><i class="bi bi-whatsapp"></i> Enviar p/ Pastor Assinar</button>
-                </div>
-                <input id="inpPdfSec" type="file" accept="application/pdf" style="display:none">
-                <div id="txtPdfSecStatus" style="font-size:11px;color:var(--mut);margin-top:6px"></div>
-              </div>
-
-              <div style="border:1.5px solid var(--ok);border-radius:12px;padding:12px;background:var(--ok-bg)">
-                <div style="font-size:11.5px;font-weight:800;color:var(--ok-tx);text-transform:uppercase;margin-bottom:4px">Passo 2 · Finalizar (2 Assinaturas) &amp; Travar</div>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--txt2)">Suba o PDF final assinado pela Secretária e pelo Pastor. O sistema <strong>renomeia</strong>, arquiva em <code>02_Atas_Assinadas_GovBr</code>, envia <strong>backup por e-mail</strong> e <strong>trava a Ata</strong>!</p>
-                <div style="display:flex;flex-direction:column;gap:6px">
-                  <button type="button" class="btn ok sm" id="btnSubirPdfFinal"><i class="bi bi-lock-fill"></i> Subir PDF Final &amp; Travar Ata</button>
-                  <a class="btn sm" id="lnkValidarIti" href="https://validar.iti.gov.br" target="_blank" rel="noopener"><i class="bi bi-shield-check"></i> Conferir Assinaturas (ITI)</a>
-                </div>
-                <input id="inpPdfFinal" type="file" accept="application/pdf" style="display:none">
-                <div id="txtPdfFinalStatus" style="font-size:11px;color:var(--ok-tx);margin-top:6px"></div>
-              </div>
-
-              <div style="border:1.5px solid var(--borda);border-radius:12px;padding:12px;background:var(--bg-subtle)">
-                <div style="font-size:11.5px;font-weight:800;color:var(--mut);text-transform:uppercase;margin-bottom:4px">Passo 3 (Opcional) · Cartório RCPJ</div>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--txt2)">Para atas de <strong>Eleição de Diretoria</strong> ou <strong>Reforma Estatutária</strong> registradas na Central RTDPJ Brasil.</p>
-                <div style="display:flex;flex-direction:column;gap:6px">
-                  <a class="btn sm" href="https://www.rtdbrasil.org.br" target="_blank" rel="noopener"><i class="bi bi-bank"></i> Central RTDPJ Brasil</a>
-                  <button type="button" class="btn sm" id="btnSubirPdfCartorio"><i class="bi bi-award"></i> Arquivar Certidão Cartório</button>
-                </div>
-                <input id="inpPdfCartorio" type="file" accept="application/pdf" style="display:none">
-                <div id="txtPdfCartStatus" style="font-size:11px;color:var(--mut);margin-top:6px"></div>
-              </div>
-            </div>
-          </div>
-
           <div class="card">
             <div class="card-tit">
               <h2><i class="bi bi-list-check" style="color:var(--brand)"></i> Ordem do Dia &amp; Controle de Votações</h2>
@@ -388,53 +341,6 @@
           </div>
 
           <div class="f-row" style="grid-template-columns:repeat(auto-fit, minmax(320px, 1fr))">
-            <!-- Fluxo Guiado de Assinatura Digital Gov.br (2 Assinaturas) + Trava Imutável + Backup Automático -->
-          <div class="card" id="cardAssinaturaGov">
-            <div class="card-tit">
-              <h2><i class="bi bi-patch-check-fill" style="color:var(--ok)"></i> Assinatura Digital Fácil (Gov.br) &amp; Arquivo Seguro</h2>
-              <span class="badge info" id="bdgStatusAssinatura">Aguardando PDF</span>
-            </div>
-            <div class="alert info" style="margin-bottom:12px;font-size:12.5px">
-              <i class="bi bi-lightbulb-fill" style="font-size:18px"></i>
-              <div><strong>Dica prática para facilitar ao Pastor e à Secretária:</strong> o nome do arquivo é padronizado e salvo automaticamente na pasta certa do Google Drive! Se preferir, podem assinar juntos em 2 minutos no mesmo computador (Secretária assina no Gov.br → sai → Pastor entra no Gov.br dele e assina o mesmo arquivo → sobe direto no <strong>Passo 3</strong>).</div>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-bottom:12px">
-              <div style="border:1.5px solid var(--borda);border-radius:12px;padding:12px;background:var(--bg-subtle)">
-                <div style="font-size:11.5px;font-weight:800;color:var(--brand);text-transform:uppercase;margin-bottom:4px">Passo 1 · 1ª Secretária</div>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--txt2)">Baixe o PDF oficial, assine gratuitamente no <strong>Gov.br</strong> e suba aqui (ou vá direto ao Passo 3 se o Pastor já assinou junto).</p>
-                <div style="display:flex;flex-direction:column;gap:6px">
-                  <a class="btn sm" id="lnkAssinadorGov" href="https://assinador.iti.br" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Abrir Assinador Gov.br (Grátis)</a>
-                  <button type="button" class="btn sm" id="btnSubirPdfSec"><i class="bi bi-upload"></i> Subir PDF Assinado (Secretária)</button>
-                  <button type="button" class="btn zap sm" id="btnEnviarPastorZap" style="display:none"><i class="bi bi-whatsapp"></i> Enviar p/ Pastor Assinar</button>
-                </div>
-                <input id="inpPdfSec" type="file" accept="application/pdf" style="display:none">
-                <div id="txtPdfSecStatus" style="font-size:11px;color:var(--mut);margin-top:6px"></div>
-              </div>
-
-              <div style="border:1.5px solid var(--ok);border-radius:12px;padding:12px;background:var(--ok-bg)">
-                <div style="font-size:11.5px;font-weight:800;color:var(--ok-tx);text-transform:uppercase;margin-bottom:4px">Passo 2 · Finalizar (2 Assinaturas) &amp; Travar</div>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--txt2)">Suba o PDF final assinado pela Secretária e pelo Pastor. O sistema <strong>renomeia</strong>, arquiva em <code>02_Atas_Assinadas_GovBr</code>, envia <strong>backup por e-mail</strong> e <strong>trava a Ata</strong>!</p>
-                <div style="display:flex;flex-direction:column;gap:6px">
-                  <button type="button" class="btn ok sm" id="btnSubirPdfFinal"><i class="bi bi-lock-fill"></i> Subir PDF Final &amp; Travar Ata</button>
-                  <a class="btn sm" id="lnkValidarIti" href="https://validar.iti.gov.br" target="_blank" rel="noopener"><i class="bi bi-shield-check"></i> Conferir Assinaturas (ITI)</a>
-                </div>
-                <input id="inpPdfFinal" type="file" accept="application/pdf" style="display:none">
-                <div id="txtPdfFinalStatus" style="font-size:11px;color:var(--ok-tx);margin-top:6px"></div>
-              </div>
-
-              <div style="border:1.5px solid var(--borda);border-radius:12px;padding:12px;background:var(--bg-subtle)">
-                <div style="font-size:11.5px;font-weight:800;color:var(--mut);text-transform:uppercase;margin-bottom:4px">Passo 3 (Opcional) · Cartório RCPJ</div>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--txt2)">Para atas de <strong>Eleição de Diretoria</strong> ou <strong>Reforma Estatutária</strong> registradas na Central RTDPJ Brasil.</p>
-                <div style="display:flex;flex-direction:column;gap:6px">
-                  <a class="btn sm" href="https://www.rtdbrasil.org.br" target="_blank" rel="noopener"><i class="bi bi-bank"></i> Central RTDPJ Brasil</a>
-                  <button type="button" class="btn sm" id="btnSubirPdfCartorio"><i class="bi bi-award"></i> Arquivar Certidão Cartório</button>
-                </div>
-                <input id="inpPdfCartorio" type="file" accept="application/pdf" style="display:none">
-                <div id="txtPdfCartStatus" style="font-size:11px;color:var(--mut);margin-top:6px"></div>
-              </div>
-            </div>
-          </div>
-
           <div class="card">
               <div class="card-tit">
                 <h2><i class="bi bi-person-plus-fill" style="color:var(--brand)"></i> Registrar Presença / Voto Assistido</h2>
@@ -445,53 +351,6 @@
               </div>
               <div id="listaMesarioBusca" style="display:flex;flex-direction:column;gap:8px;max-height:460px;overflow-y:auto"></div>
             </div>
-
-            <!-- Fluxo Guiado de Assinatura Digital Gov.br (2 Assinaturas) + Trava Imutável + Backup Automático -->
-          <div class="card" id="cardAssinaturaGov">
-            <div class="card-tit">
-              <h2><i class="bi bi-patch-check-fill" style="color:var(--ok)"></i> Assinatura Digital Fácil (Gov.br) &amp; Arquivo Seguro</h2>
-              <span class="badge info" id="bdgStatusAssinatura">Aguardando PDF</span>
-            </div>
-            <div class="alert info" style="margin-bottom:12px;font-size:12.5px">
-              <i class="bi bi-lightbulb-fill" style="font-size:18px"></i>
-              <div><strong>Dica prática para facilitar ao Pastor e à Secretária:</strong> o nome do arquivo é padronizado e salvo automaticamente na pasta certa do Google Drive! Se preferir, podem assinar juntos em 2 minutos no mesmo computador (Secretária assina no Gov.br → sai → Pastor entra no Gov.br dele e assina o mesmo arquivo → sobe direto no <strong>Passo 3</strong>).</div>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-bottom:12px">
-              <div style="border:1.5px solid var(--borda);border-radius:12px;padding:12px;background:var(--bg-subtle)">
-                <div style="font-size:11.5px;font-weight:800;color:var(--brand);text-transform:uppercase;margin-bottom:4px">Passo 1 · 1ª Secretária</div>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--txt2)">Baixe o PDF oficial, assine gratuitamente no <strong>Gov.br</strong> e suba aqui (ou vá direto ao Passo 3 se o Pastor já assinou junto).</p>
-                <div style="display:flex;flex-direction:column;gap:6px">
-                  <a class="btn sm" id="lnkAssinadorGov" href="https://assinador.iti.br" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Abrir Assinador Gov.br (Grátis)</a>
-                  <button type="button" class="btn sm" id="btnSubirPdfSec"><i class="bi bi-upload"></i> Subir PDF Assinado (Secretária)</button>
-                  <button type="button" class="btn zap sm" id="btnEnviarPastorZap" style="display:none"><i class="bi bi-whatsapp"></i> Enviar p/ Pastor Assinar</button>
-                </div>
-                <input id="inpPdfSec" type="file" accept="application/pdf" style="display:none">
-                <div id="txtPdfSecStatus" style="font-size:11px;color:var(--mut);margin-top:6px"></div>
-              </div>
-
-              <div style="border:1.5px solid var(--ok);border-radius:12px;padding:12px;background:var(--ok-bg)">
-                <div style="font-size:11.5px;font-weight:800;color:var(--ok-tx);text-transform:uppercase;margin-bottom:4px">Passo 2 · Finalizar (2 Assinaturas) &amp; Travar</div>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--txt2)">Suba o PDF final assinado pela Secretária e pelo Pastor. O sistema <strong>renomeia</strong>, arquiva em <code>02_Atas_Assinadas_GovBr</code>, envia <strong>backup por e-mail</strong> e <strong>trava a Ata</strong>!</p>
-                <div style="display:flex;flex-direction:column;gap:6px">
-                  <button type="button" class="btn ok sm" id="btnSubirPdfFinal"><i class="bi bi-lock-fill"></i> Subir PDF Final &amp; Travar Ata</button>
-                  <a class="btn sm" id="lnkValidarIti" href="https://validar.iti.gov.br" target="_blank" rel="noopener"><i class="bi bi-shield-check"></i> Conferir Assinaturas (ITI)</a>
-                </div>
-                <input id="inpPdfFinal" type="file" accept="application/pdf" style="display:none">
-                <div id="txtPdfFinalStatus" style="font-size:11px;color:var(--ok-tx);margin-top:6px"></div>
-              </div>
-
-              <div style="border:1.5px solid var(--borda);border-radius:12px;padding:12px;background:var(--bg-subtle)">
-                <div style="font-size:11.5px;font-weight:800;color:var(--mut);text-transform:uppercase;margin-bottom:4px">Passo 3 (Opcional) · Cartório RCPJ</div>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--txt2)">Para atas de <strong>Eleição de Diretoria</strong> ou <strong>Reforma Estatutária</strong> registradas na Central RTDPJ Brasil.</p>
-                <div style="display:flex;flex-direction:column;gap:6px">
-                  <a class="btn sm" href="https://www.rtdbrasil.org.br" target="_blank" rel="noopener"><i class="bi bi-bank"></i> Central RTDPJ Brasil</a>
-                  <button type="button" class="btn sm" id="btnSubirPdfCartorio"><i class="bi bi-award"></i> Arquivar Certidão Cartório</button>
-                </div>
-                <input id="inpPdfCartorio" type="file" accept="application/pdf" style="display:none">
-                <div id="txtPdfCartStatus" style="font-size:11px;color:var(--mut);margin-top:6px"></div>
-              </div>
-            </div>
-          </div>
 
           <div class="card">
               <div class="card-tit">
@@ -509,53 +368,6 @@
 
         <!-- ABA 3: ROL DE MEMBROS -->
         <section class="tab-pane" id="tab-membros">
-          <!-- Fluxo Guiado de Assinatura Digital Gov.br (2 Assinaturas) + Trava Imutável + Backup Automático -->
-          <div class="card" id="cardAssinaturaGov">
-            <div class="card-tit">
-              <h2><i class="bi bi-patch-check-fill" style="color:var(--ok)"></i> Assinatura Digital Fácil (Gov.br) &amp; Arquivo Seguro</h2>
-              <span class="badge info" id="bdgStatusAssinatura">Aguardando PDF</span>
-            </div>
-            <div class="alert info" style="margin-bottom:12px;font-size:12.5px">
-              <i class="bi bi-lightbulb-fill" style="font-size:18px"></i>
-              <div><strong>Dica prática para facilitar ao Pastor e à Secretária:</strong> o nome do arquivo é padronizado e salvo automaticamente na pasta certa do Google Drive! Se preferir, podem assinar juntos em 2 minutos no mesmo computador (Secretária assina no Gov.br → sai → Pastor entra no Gov.br dele e assina o mesmo arquivo → sobe direto no <strong>Passo 3</strong>).</div>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-bottom:12px">
-              <div style="border:1.5px solid var(--borda);border-radius:12px;padding:12px;background:var(--bg-subtle)">
-                <div style="font-size:11.5px;font-weight:800;color:var(--brand);text-transform:uppercase;margin-bottom:4px">Passo 1 · 1ª Secretária</div>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--txt2)">Baixe o PDF oficial, assine gratuitamente no <strong>Gov.br</strong> e suba aqui (ou vá direto ao Passo 3 se o Pastor já assinou junto).</p>
-                <div style="display:flex;flex-direction:column;gap:6px">
-                  <a class="btn sm" id="lnkAssinadorGov" href="https://assinador.iti.br" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Abrir Assinador Gov.br (Grátis)</a>
-                  <button type="button" class="btn sm" id="btnSubirPdfSec"><i class="bi bi-upload"></i> Subir PDF Assinado (Secretária)</button>
-                  <button type="button" class="btn zap sm" id="btnEnviarPastorZap" style="display:none"><i class="bi bi-whatsapp"></i> Enviar p/ Pastor Assinar</button>
-                </div>
-                <input id="inpPdfSec" type="file" accept="application/pdf" style="display:none">
-                <div id="txtPdfSecStatus" style="font-size:11px;color:var(--mut);margin-top:6px"></div>
-              </div>
-
-              <div style="border:1.5px solid var(--ok);border-radius:12px;padding:12px;background:var(--ok-bg)">
-                <div style="font-size:11.5px;font-weight:800;color:var(--ok-tx);text-transform:uppercase;margin-bottom:4px">Passo 2 · Finalizar (2 Assinaturas) &amp; Travar</div>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--txt2)">Suba o PDF final assinado pela Secretária e pelo Pastor. O sistema <strong>renomeia</strong>, arquiva em <code>02_Atas_Assinadas_GovBr</code>, envia <strong>backup por e-mail</strong> e <strong>trava a Ata</strong>!</p>
-                <div style="display:flex;flex-direction:column;gap:6px">
-                  <button type="button" class="btn ok sm" id="btnSubirPdfFinal"><i class="bi bi-lock-fill"></i> Subir PDF Final &amp; Travar Ata</button>
-                  <a class="btn sm" id="lnkValidarIti" href="https://validar.iti.gov.br" target="_blank" rel="noopener"><i class="bi bi-shield-check"></i> Conferir Assinaturas (ITI)</a>
-                </div>
-                <input id="inpPdfFinal" type="file" accept="application/pdf" style="display:none">
-                <div id="txtPdfFinalStatus" style="font-size:11px;color:var(--ok-tx);margin-top:6px"></div>
-              </div>
-
-              <div style="border:1.5px solid var(--borda);border-radius:12px;padding:12px;background:var(--bg-subtle)">
-                <div style="font-size:11.5px;font-weight:800;color:var(--mut);text-transform:uppercase;margin-bottom:4px">Passo 3 (Opcional) · Cartório RCPJ</div>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--txt2)">Para atas de <strong>Eleição de Diretoria</strong> ou <strong>Reforma Estatutária</strong> registradas na Central RTDPJ Brasil.</p>
-                <div style="display:flex;flex-direction:column;gap:6px">
-                  <a class="btn sm" href="https://www.rtdbrasil.org.br" target="_blank" rel="noopener"><i class="bi bi-bank"></i> Central RTDPJ Brasil</a>
-                  <button type="button" class="btn sm" id="btnSubirPdfCartorio"><i class="bi bi-award"></i> Arquivar Certidão Cartório</button>
-                </div>
-                <input id="inpPdfCartorio" type="file" accept="application/pdf" style="display:none">
-                <div id="txtPdfCartStatus" style="font-size:11px;color:var(--mut);margin-top:6px"></div>
-              </div>
-            </div>
-          </div>
-
           <div class="card">
             <div class="card-tit">
               <h2><i class="bi bi-people-fill" style="color:var(--brand)"></i> Rol de Membros da IBJP</h2>
@@ -577,53 +389,6 @@
 
         <!-- ABA 4: ATA & PDF SHA-256 -->
         <section class="tab-pane" id="tab-ata">
-          <!-- Fluxo Guiado de Assinatura Digital Gov.br (2 Assinaturas) + Trava Imutável + Backup Automático -->
-          <div class="card" id="cardAssinaturaGov">
-            <div class="card-tit">
-              <h2><i class="bi bi-patch-check-fill" style="color:var(--ok)"></i> Assinatura Digital Fácil (Gov.br) &amp; Arquivo Seguro</h2>
-              <span class="badge info" id="bdgStatusAssinatura">Aguardando PDF</span>
-            </div>
-            <div class="alert info" style="margin-bottom:12px;font-size:12.5px">
-              <i class="bi bi-lightbulb-fill" style="font-size:18px"></i>
-              <div><strong>Dica prática para facilitar ao Pastor e à Secretária:</strong> o nome do arquivo é padronizado e salvo automaticamente na pasta certa do Google Drive! Se preferir, podem assinar juntos em 2 minutos no mesmo computador (Secretária assina no Gov.br → sai → Pastor entra no Gov.br dele e assina o mesmo arquivo → sobe direto no <strong>Passo 3</strong>).</div>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-bottom:12px">
-              <div style="border:1.5px solid var(--borda);border-radius:12px;padding:12px;background:var(--bg-subtle)">
-                <div style="font-size:11.5px;font-weight:800;color:var(--brand);text-transform:uppercase;margin-bottom:4px">Passo 1 · 1ª Secretária</div>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--txt2)">Baixe o PDF oficial, assine gratuitamente no <strong>Gov.br</strong> e suba aqui (ou vá direto ao Passo 3 se o Pastor já assinou junto).</p>
-                <div style="display:flex;flex-direction:column;gap:6px">
-                  <a class="btn sm" id="lnkAssinadorGov" href="https://assinador.iti.br" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Abrir Assinador Gov.br (Grátis)</a>
-                  <button type="button" class="btn sm" id="btnSubirPdfSec"><i class="bi bi-upload"></i> Subir PDF Assinado (Secretária)</button>
-                  <button type="button" class="btn zap sm" id="btnEnviarPastorZap" style="display:none"><i class="bi bi-whatsapp"></i> Enviar p/ Pastor Assinar</button>
-                </div>
-                <input id="inpPdfSec" type="file" accept="application/pdf" style="display:none">
-                <div id="txtPdfSecStatus" style="font-size:11px;color:var(--mut);margin-top:6px"></div>
-              </div>
-
-              <div style="border:1.5px solid var(--ok);border-radius:12px;padding:12px;background:var(--ok-bg)">
-                <div style="font-size:11.5px;font-weight:800;color:var(--ok-tx);text-transform:uppercase;margin-bottom:4px">Passo 2 · Finalizar (2 Assinaturas) &amp; Travar</div>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--txt2)">Suba o PDF final assinado pela Secretária e pelo Pastor. O sistema <strong>renomeia</strong>, arquiva em <code>02_Atas_Assinadas_GovBr</code>, envia <strong>backup por e-mail</strong> e <strong>trava a Ata</strong>!</p>
-                <div style="display:flex;flex-direction:column;gap:6px">
-                  <button type="button" class="btn ok sm" id="btnSubirPdfFinal"><i class="bi bi-lock-fill"></i> Subir PDF Final &amp; Travar Ata</button>
-                  <a class="btn sm" id="lnkValidarIti" href="https://validar.iti.gov.br" target="_blank" rel="noopener"><i class="bi bi-shield-check"></i> Conferir Assinaturas (ITI)</a>
-                </div>
-                <input id="inpPdfFinal" type="file" accept="application/pdf" style="display:none">
-                <div id="txtPdfFinalStatus" style="font-size:11px;color:var(--ok-tx);margin-top:6px"></div>
-              </div>
-
-              <div style="border:1.5px solid var(--borda);border-radius:12px;padding:12px;background:var(--bg-subtle)">
-                <div style="font-size:11.5px;font-weight:800;color:var(--mut);text-transform:uppercase;margin-bottom:4px">Passo 3 (Opcional) · Cartório RCPJ</div>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--txt2)">Para atas de <strong>Eleição de Diretoria</strong> ou <strong>Reforma Estatutária</strong> registradas na Central RTDPJ Brasil.</p>
-                <div style="display:flex;flex-direction:column;gap:6px">
-                  <a class="btn sm" href="https://www.rtdbrasil.org.br" target="_blank" rel="noopener"><i class="bi bi-bank"></i> Central RTDPJ Brasil</a>
-                  <button type="button" class="btn sm" id="btnSubirPdfCartorio"><i class="bi bi-award"></i> Arquivar Certidão Cartório</button>
-                </div>
-                <input id="inpPdfCartorio" type="file" accept="application/pdf" style="display:none">
-                <div id="txtPdfCartStatus" style="font-size:11px;color:var(--mut);margin-top:6px"></div>
-              </div>
-            </div>
-          </div>
-
           <div class="card">
             <div class="card-tit">
               <h2><i class="bi bi-file-earmark-text-fill" style="color:var(--brand)"></i> Redação Oficial da Ata &amp; Relatório PDF (Hash SHA-256)</h2>
@@ -689,12 +454,12 @@
             </div>
             <div class="alert info" style="margin-bottom:12px;font-size:12.5px">
               <i class="bi bi-lightbulb-fill" style="font-size:18px"></i>
-              <div><strong>Dica prática para facilitar ao Pastor e à Secretária:</strong> o nome do arquivo é padronizado e salvo automaticamente na pasta certa do Google Drive! Se preferir, podem assinar juntos em 2 minutos no mesmo computador (Secretária assina no Gov.br → sai → Pastor entra no Gov.br dele e assina o mesmo arquivo → sobe direto no <strong>Passo 3</strong>).</div>
+              <div><strong>Dica prática para facilitar ao Pastor e à Secretária:</strong> o nome do arquivo é padronizado e salvo automaticamente na pasta certa do Google Drive! Se preferir, podem assinar juntos em 2 minutos no mesmo computador (Secretária assina no Gov.br → sai → Pastor entra no Gov.br dele e assina o mesmo arquivo → sobe direto no <strong>Passo 2</strong>).</div>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-bottom:12px">
               <div style="border:1.5px solid var(--borda);border-radius:12px;padding:12px;background:var(--bg-subtle)">
                 <div style="font-size:11.5px;font-weight:800;color:var(--brand);text-transform:uppercase;margin-bottom:4px">Passo 1 · 1ª Secretária</div>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--txt2)">Baixe o PDF oficial, assine gratuitamente no <strong>Gov.br</strong> e suba aqui (ou vá direto ao Passo 3 se o Pastor já assinou junto).</p>
+                <p style="margin:0 0 10px;font-size:12px;color:var(--txt2)">Baixe o PDF oficial, assine gratuitamente no <strong>Gov.br</strong> e suba aqui (ou vá direto ao Passo 2 se o Pastor já assinou junto).</p>
                 <div style="display:flex;flex-direction:column;gap:6px">
                   <a class="btn sm" id="lnkAssinadorGov" href="https://assinador.iti.br" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Abrir Assinador Gov.br (Grátis)</a>
                   <button type="button" class="btn sm" id="btnSubirPdfSec"><i class="bi bi-upload"></i> Subir PDF Assinado (Secretária)</button>
@@ -919,53 +684,6 @@
 
         <!-- ABA 6: AUDITORIA -->
         <section class="tab-pane" id="tab-auditoria">
-          <!-- Fluxo Guiado de Assinatura Digital Gov.br (2 Assinaturas) + Trava Imutável + Backup Automático -->
-          <div class="card" id="cardAssinaturaGov">
-            <div class="card-tit">
-              <h2><i class="bi bi-patch-check-fill" style="color:var(--ok)"></i> Assinatura Digital Fácil (Gov.br) &amp; Arquivo Seguro</h2>
-              <span class="badge info" id="bdgStatusAssinatura">Aguardando PDF</span>
-            </div>
-            <div class="alert info" style="margin-bottom:12px;font-size:12.5px">
-              <i class="bi bi-lightbulb-fill" style="font-size:18px"></i>
-              <div><strong>Dica prática para facilitar ao Pastor e à Secretária:</strong> o nome do arquivo é padronizado e salvo automaticamente na pasta certa do Google Drive! Se preferir, podem assinar juntos em 2 minutos no mesmo computador (Secretária assina no Gov.br → sai → Pastor entra no Gov.br dele e assina o mesmo arquivo → sobe direto no <strong>Passo 3</strong>).</div>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-bottom:12px">
-              <div style="border:1.5px solid var(--borda);border-radius:12px;padding:12px;background:var(--bg-subtle)">
-                <div style="font-size:11.5px;font-weight:800;color:var(--brand);text-transform:uppercase;margin-bottom:4px">Passo 1 · 1ª Secretária</div>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--txt2)">Baixe o PDF oficial, assine gratuitamente no <strong>Gov.br</strong> e suba aqui (ou vá direto ao Passo 3 se o Pastor já assinou junto).</p>
-                <div style="display:flex;flex-direction:column;gap:6px">
-                  <a class="btn sm" id="lnkAssinadorGov" href="https://assinador.iti.br" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Abrir Assinador Gov.br (Grátis)</a>
-                  <button type="button" class="btn sm" id="btnSubirPdfSec"><i class="bi bi-upload"></i> Subir PDF Assinado (Secretária)</button>
-                  <button type="button" class="btn zap sm" id="btnEnviarPastorZap" style="display:none"><i class="bi bi-whatsapp"></i> Enviar p/ Pastor Assinar</button>
-                </div>
-                <input id="inpPdfSec" type="file" accept="application/pdf" style="display:none">
-                <div id="txtPdfSecStatus" style="font-size:11px;color:var(--mut);margin-top:6px"></div>
-              </div>
-
-              <div style="border:1.5px solid var(--ok);border-radius:12px;padding:12px;background:var(--ok-bg)">
-                <div style="font-size:11.5px;font-weight:800;color:var(--ok-tx);text-transform:uppercase;margin-bottom:4px">Passo 2 · Finalizar (2 Assinaturas) &amp; Travar</div>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--txt2)">Suba o PDF final assinado pela Secretária e pelo Pastor. O sistema <strong>renomeia</strong>, arquiva em <code>02_Atas_Assinadas_GovBr</code>, envia <strong>backup por e-mail</strong> e <strong>trava a Ata</strong>!</p>
-                <div style="display:flex;flex-direction:column;gap:6px">
-                  <button type="button" class="btn ok sm" id="btnSubirPdfFinal"><i class="bi bi-lock-fill"></i> Subir PDF Final &amp; Travar Ata</button>
-                  <a class="btn sm" id="lnkValidarIti" href="https://validar.iti.gov.br" target="_blank" rel="noopener"><i class="bi bi-shield-check"></i> Conferir Assinaturas (ITI)</a>
-                </div>
-                <input id="inpPdfFinal" type="file" accept="application/pdf" style="display:none">
-                <div id="txtPdfFinalStatus" style="font-size:11px;color:var(--ok-tx);margin-top:6px"></div>
-              </div>
-
-              <div style="border:1.5px solid var(--borda);border-radius:12px;padding:12px;background:var(--bg-subtle)">
-                <div style="font-size:11.5px;font-weight:800;color:var(--mut);text-transform:uppercase;margin-bottom:4px">Passo 3 (Opcional) · Cartório RCPJ</div>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--txt2)">Para atas de <strong>Eleição de Diretoria</strong> ou <strong>Reforma Estatutária</strong> registradas na Central RTDPJ Brasil.</p>
-                <div style="display:flex;flex-direction:column;gap:6px">
-                  <a class="btn sm" href="https://www.rtdbrasil.org.br" target="_blank" rel="noopener"><i class="bi bi-bank"></i> Central RTDPJ Brasil</a>
-                  <button type="button" class="btn sm" id="btnSubirPdfCartorio"><i class="bi bi-award"></i> Arquivar Certidão Cartório</button>
-                </div>
-                <input id="inpPdfCartorio" type="file" accept="application/pdf" style="display:none">
-                <div id="txtPdfCartStatus" style="font-size:11px;color:var(--mut);margin-top:6px"></div>
-              </div>
-            </div>
-          </div>
-
           <div class="card">
             <div class="card-tit">
               <h2><i class="bi bi-journal-check" style="color:var(--brand)"></i> Log de Auditoria do Sistema</h2>
@@ -993,6 +711,7 @@
               <a class="btn sm" href="../manual/?guia=membresia" target="_blank"><i class="bi bi-phone"></i> Guia da Membresia (Celular &amp; Telão)</a>
               <a class="btn sm" href="../manual/?guia=mesario" target="_blank"><i class="bi bi-person-hearts"></i> Guia do Mesário</a>
               <a class="btn sm" href="../manual/?guia=secretaria" target="_blank"><i class="bi bi-briefcase"></i> Guia da Secretaria &amp; Diretoria</a>
+              <a class="btn sm" href="../manual/?guia=assinatura" target="_blank"><i class="bi bi-patch-check-fill"></i> Guia Assinatura Gov.br &amp; Backup</a>
               <a class="btn sm" href="../manual/" target="_blank"><i class="bi bi-file-earmark-pdf"></i> Manual Completo (Salvar PDF A4)</a>
             </div>
             <div class="alert ok" style="margin-bottom:14px">

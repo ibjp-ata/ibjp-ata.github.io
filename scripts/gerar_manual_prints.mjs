@@ -178,7 +178,8 @@ async function main() {
     }
 
     const pdfsOnly = process.argv.includes('--pdfs-only');
-    if (!pdfsOnly) {
+    const cap4Only = process.argv.includes('--cap4');
+    if (!pdfsOnly && !cap4Only) {
       console.log('\n📸 Capturando 14 telas reais em 2x Retina PNG...');
 
       // Pré-prepara Ata + Apreciação Prévia via API para os prints de apreciação e papel timbrado ficarem ricos
@@ -367,14 +368,85 @@ async function main() {
       console.log('\n✅ Todas as 14 capturas 2x Retina PNG foram salvas em:', IMG_DIR);
     }
 
-    // ── 5. GERAR 4 PDFs A4 VETORIAIS EM manuais/ ──
+    if (!pdfsOnly) {
+      console.log('\n📸 Capturando 4 telas novas v1.3.0 (Checklist, Gov.br, Trava e Backup HTML)...');
+      const postApi = (action, payload, token) => fetch(`${baseUrl}/api`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, payload, token })
+      }).then(r => r.json());
+      const lg = await postApi('login', { login: 'admin', password: 'ibjp2026' });
+      const boot = await postApi('admin_bootstrap', {}, lg.token);
+      const asm = boot.assembleias[0];
+      const rasc = await postApi('gerar_rascunho_ata', { assembleia_id: asm.id }, lg.token);
+      await postApi('publicar_apreciacao', {
+        assembleia_id: asm.id, aberta: true, prazo: 'até sábado às 21h',
+        resumo: '• Aprovação da Ata nº 290\n• Relatório Financeiro de Novembro',
+        ata_texto_final: rasc.texto
+      }, lg.token);
+      await postApi('registrar_apreciacao', { assembleia_id: asm.id, cpf: '11144477735', tipo: 'concordancia', comentario: '' });
+      await postApi('registrar_apreciacao', { assembleia_id: asm.id, cpf: '52998224725', tipo: 'concordancia', comentario: '' });
+      await postApi('registrar_apreciacao', { assembleia_id: asm.id, cpf: '39053344705', tipo: 'concordancia', comentario: '' });
+
+      await setViewport(1280, 760, false, 2);
+      await loginAdmin('admin', 'ibjp2026');
+      await evalJS(`document.querySelector('.sb-item[data-tab="ata"]').click();`);
+      await sleep(700);
+      await evalJS(`document.getElementById('btnEmitirPdf').click();`);
+      await sleep(500);
+      await snap('15_v13_checklist_pre_emissao.png');
+
+      // Emite PDF Oficial e sobe PDF final assinado para mostrar a Ata TRAVADA!
+      await evalJS(`document.getElementById('btnConfPdfOficial').click();`);
+      await sleep(1000);
+      const fakePdfB64 = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF').toString('base64');
+      await postApi('upload_pdf_assinado', { assembleia_id: asm.id, etapa: 'secretaria', file_base64: fakePdfB64 }, lg.token);
+      await postApi('upload_pdf_assinado', { assembleia_id: asm.id, etapa: 'final', file_base64: fakePdfB64 }, lg.token);
+      await goto(`${baseUrl}/admin/`, 1000);
+      await evalJS(`document.querySelector('.sb-item[data-tab="ata"]').click();`);
+      await sleep(750);
+      await evalJS(`(() => {
+        const c = document.getElementById('boxAtaTravada');
+        if (c) c.scrollIntoView({ behavior: 'instant', block: 'start' });
+        window.scrollBy(0, -70);
+      })()`);
+      await sleep(300);
+      // Rola suavemente para mostrar tanto o banner TRAVADA quanto o cartão Assinatura Digital Fácil!
+      await setViewport(1280, 880, false, 2);
+      await evalJS(`(() => {
+        const card = document.getElementById('cardAssinaturaGov');
+        if (card) card.scrollIntoView({ behavior: 'instant', block: 'center' });
+      })()`);
+      await sleep(350);
+      await snap('17_v13_ata_travada_govbr.png');
+
+      // 16. Fluxo Visual 2 Assinaturas Gov.br
+      await setViewport(1280, 720, false, 2);
+      const govFileUrl = 'file:///' + path.join(ROOT, 'tutorial-video', 'demo-govbr-fluxo.html').replace(/\\/g, '/');
+      await goto(govFileUrl, 1000);
+      await snap('16_v13_govbr_fluxo_2_assinaturas.png');
+
+      // 18. Prévia real do E-mail HTML Institucional de Backup + Pastas no Drive
+      await setViewport(1280, 740, false, 2);
+      const mailFileUrl = 'file:///' + path.join(ROOT, 'tutorial-video', 'demo-email-backup.html').replace(/\\/g, '/');
+      await goto(mailFileUrl, 1000);
+      await snap('18_v13_email_backup_drive.png');
+    }
+
+    // ── 5. GERAR 5 PDFs A4 VETORIAIS EM manuais/ ──
     await cdp.send('Emulation.clearDeviceMetricsOverride');
-    const pdfJobs = [
-      { guia: 'membresia', file: '01_Guia_Membresia_Celular_e_PC.pdf' },
-      { guia: 'mesario', file: '02_Guia_Mesario_Apoio_Presencial.pdf' },
-      { guia: 'secretaria', file: '03_Guia_Secretaria_Diretoria_Admin.pdf' },
-      { guia: 'todos', file: 'Manual_Completo_Assembleias_IBJP.pdf' }
-    ];
+    const pdfJobs = cap4Only
+      ? [
+          { guia: 'assinatura', file: '04_Guia_Assinatura_GovBr_e_Backup.pdf' },
+          { guia: 'todos', file: 'Manual_Completo_Assembleias_IBJP.pdf' }
+        ]
+      : [
+          { guia: 'membresia', file: '01_Guia_Membresia_Celular_e_PC.pdf' },
+          { guia: 'mesario', file: '02_Guia_Mesario_Apoio_Presencial.pdf' },
+          { guia: 'secretaria', file: '03_Guia_Secretaria_Diretoria_Admin.pdf' },
+          { guia: 'assinatura', file: '04_Guia_Assinatura_GovBr_e_Backup.pdf' },
+          { guia: 'todos', file: 'Manual_Completo_Assembleias_IBJP.pdf' }
+        ];
 
     console.log('\n📄 Gerando PDFs A4 vetoriais em:', PDF_DIR);
     for (const job of pdfJobs) {

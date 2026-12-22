@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Prévia Real — E-mail HTML de Backup Automático &amp; Pastas no Drive</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Poppins',Arial,sans-serif;background:#E2E8F0;color:#1E293B;padding:22px 26px}
+    .split{display:grid;grid-template-columns:1.38fr 1fr;gap:20px;align-items:start;max-width:1220px;margin:0 auto}
+    .mail-win{background:#fff;border-radius:16px;overflow:hidden;border:1px solid #CBD5E1;box-shadow:0 12px 32px rgba(15,23,42,.12)}
+    .mail-bar{background:#F8FAFC;border-bottom:1px solid #E2E8F0;padding:11px 16px;font-size:12px;color:#475569}
+    .mail-bar b{color:#0F172A}
+    .mail-body{padding:16px;background:#F1F5F9}
+    .email-card{background:#fff;border-radius:14px;overflow:hidden;border:1px solid #E2E8F0}
+    .email-hdr{background:linear-gradient(135deg,#58100E 0%,#8B1E1A 100%);padding:18px 22px;color:#fff;display:flex;align-items:center;gap:12px}
+    .email-logo{width:46px;height:46px;background:#fff;border-radius:10px;padding:4px;display:grid;place-items:center;flex:none}
+    .email-logo img{width:100%;height:100%;object-fit:contain}
+    .email-in{padding:18px 22px;font-size:13px;line-height:1.55;color:#334155}
+    .tbl{width:100%;border-collapse:collapse;margin:12px 0;background:#F8FAFC;border:1px solid #E2E8F0;font-size:12px}
+    .tbl td{padding:7px 10px;border-bottom:1px solid #E2E8F0}
+    .tbl td:first-child{color:#64748B;font-weight:700;width:36%}
+    .tbl td:last-child{color:#0F172A;font-weight:600}
+    .hash-box{margin:12px 0;padding:12px;background:#FFF7ED;border:2px dashed #8B1E1A;border-radius:10px;text-align:center}
+    .hash-box .l{font-size:10px;font-weight:700;color:#64748B;letter-spacing:.05em}
+    .hash-box .v{margin-top:4px;font-family:Consolas,monospace;font-size:11px;font-weight:800;color:#8B1E1A;word-break:break-all}
+    .btns{display:flex;gap:8px;justify-content:center;margin:14px 0 6px}
+    .btn{padding:9px 14px;border-radius:9px;font-size:12px;font-weight:700;text-decoration:none}
+    .btn.pri{background:#8B1E1A;color:#fff}
+    .btn.sec{background:#fff;color:#8B1E1A;border:1.5px solid #8B1E1A}
+    .attach{display:inline-flex;align-items:center;gap:8px;background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;border-radius:9px;padding:7px 11px;font-size:11.5px;font-weight:700;margin-top:8px}
+
+    .drive-card{background:#fff;border-radius:16px;border:1px solid #CBD5E1;padding:18px 20px;box-shadow:0 12px 32px rgba(15,23,42,.1)}
+    .drive-card h2{font-size:16px;font-weight:800;color:#0F172A;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+    .drive-card p{font-size:12.2px;color:#475569;line-height:1.5;margin-bottom:12px}
+    .tree{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:14px 16px;font-family:Consolas,monospace;font-size:12px;line-height:1.85;color:#1E293B}
+    .tree .root{font-weight:800;color:#8B1E1A;font-size:13px}
+    .tree .sub{padding-left:18px;color:#0F172A;font-weight:700}
+    .tree .leaf{padding-left:36px;color:#334155}
+    .tree .ok{color:#15803D;font-weight:700}
+    .bk-rules{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+    .bk-item{display:flex;gap:10px;align-items:flex-start;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:10px;padding:10px 12px;font-size:12px;color:#065F46}
+    .bk-item i{font-size:17px;flex:none;margin-top:1px}
+  </style>
+</head>
+<body>
+  <div class="split">
+    <div class="mail-win">
+      <div class="mail-bar">
+        <div><b>De:</b> IBJP · Secretaria de Assembleias &lt;ibjp.secretaria@gmail.com&gt;</div>
+        <div><b>Para:</b> pastor.presidente@exemplo.com, tesouraria.ibjp@exemplo.com</div>
+        <div><b>Assunto:</b> [IBJP] Backup Oficial — Ata nº 291 (Assinada Gov.br)</div>
+      </div>
+      <div class="mail-body">
+        <div class="email-card">
+          <div class="email-hdr">
+            <div class="email-logo"><img src="../site/assets/logo-claro.png" alt="IBJP"></div>
+            <div>
+              <div style="font-size:10px;letter-spacing:.08em;color:#FDE68A;font-weight:700">BACKUP OFICIAL · ATA ASSINADA GOV.BR</div>
+              <div style="font-size:16.5px;font-weight:800">Ata nº 291 — Assembleia Ordinária</div>
+            </div>
+          </div>
+          <div class="email-in">
+            <div style="font-weight:700;color:#0F172A;margin-bottom:6px">Graça e paz, liderança da IBJP!</div>
+            <div>Esta é a <strong>Cópia 2 de segurança (backup automático)</strong> do documento oficial já assinado e travado no Sistema de Assembleias. O arquivo PDF segue <strong>em anexo</strong> neste e-mail.</div>
+            <table class="tbl">
+              <tr><td>Número da Ata</td><td>Ata nº 291 (Ordinária)</td></tr>
+              <tr><td>Data da Assembleia</td><td>2026-12-20</td></tr>
+              <tr><td>Presidente / Secretária</td><td>Pr. João Carlos Exemplo · Ana Paula Oliveira</td></tr>
+              <tr><td>Arquivo Padronizado</td><td>ATA_291_2026-12-20_2_FINAL_ASSINADA_GOVBR.pdf</td></tr>
+            </table>
+            <div class="hash-box">
+              <div class="l">INTEGRIDADE CRIPTOGRÁFICA (HASH SHA-256 DO PDF ASSINADO)</div>
+              <div class="v">d071574438df199f421f013079cddd193ead028d0191319cdc0c9a0358b98504</div>
+            </div>
+            <div class="btns">
+              <span class="btn pri">Abrir PDF no Google Drive</span>
+              <span class="btn sec">Validar Assinaturas (ITI Gov.br)</span>
+            </div>
+            <div style="text-align:center"><span class="attach"><i class="bi bi-paperclip"></i> ATA_291_2026-12-20_2_FINAL_ASSINADA_GOVBR.pdf (Anexo)</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="drive-card">
+      <h2><i class="bi bi-folder-check" style="color:#8B1E1A"></i> Pastas Automáticas no Google Drive</h2>
+      <p>Criadas e mantidas automaticamente pelo sistema na conta <code>ibjp.secretaria@gmail.com</code> (ano novo criado sozinho em 2027, 2028...):</p>
+      <div class="tree">
+        <div class="root">📁 Atas Oficiais IBJP/</div>
+        <div class="sub">├── 📁 2026/</div>
+        <div class="leaf">│   ├── 📁 01_PDFs_Gerados_Sistema/</div>
+        <div class="leaf ok">│   ├── 📁 02_Atas_Assinadas_GovBr/ ★</div>
+        <div class="leaf">│   └── 📁 03_Registradas_Cartorio/</div>
+        <div class="sub">└── 📁 Backup_Planilha_Anual/</div>
+        <div class="leaf ok">    └── 📊 Backup_Planilha_IBJP_2026-12</div>
+      </div>
+      <div class="bk-rules">
+        <div class="bk-item"><i class="bi bi-1-circle-fill"></i><div><strong>Cópia 1 (Drive Principal):</strong> pasta raiz compartilhada automaticamente em <strong>Somente Leitura</strong> com a liderança (ninguém apaga sem querer!).</div></div>
+        <div class="bk-item"><i class="bi bi-2-circle-fill"></i><div><strong>Cópia 2 (E-mail Automático):</strong> ao subir o PDF final assinado, este e-mail institucional é enviado sozinho com o PDF em anexo para uma 2ª conta.</div></div>
+        <div class="bk-item"><i class="bi bi-3-circle-fill"></i><div><strong>Backup Mensal da Planilha:</strong> todo dia 1º às 03h, o Apps Script salva sozinho uma cópia da planilha inteira em <code>Backup_Planilha_Anual</code>!</div></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

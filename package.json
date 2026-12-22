@@ -10,6 +10,7 @@
     "video:desktop": "node tutorial-video/render.mjs desktop",
     "video:mobile": "node tutorial-video/render.mjs mobile",
     "video:secretaria": "node tutorial-video/render.mjs secretaria",
+    "video:assinatura": "node tutorial-video/render.mjs assinatura",
     "manual:pdf": "node scripts/gerar_manual_prints.mjs"
   },
   "engines": {

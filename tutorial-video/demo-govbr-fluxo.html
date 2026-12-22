@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Fluxo Visual — 2 Assinaturas no Mesmo PDF (Gov.br)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Poppins',sans-serif;background:#F1F5F9;color:#0F172A;padding:24px 28px;min-height:100vh}
+    .gov-top{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #CBD5E1;border-radius:14px;padding:12px 20px;margin-bottom:18px;box-shadow:0 4px 16px rgba(15,23,42,.06)}
+    .gov-brand{display:flex;align-items:center;gap:12px}
+    .gov-pill{font-size:22px;font-weight:800;letter-spacing:-.03em}
+    .gov-pill .g{color:#1351B4}.gov-pill .o{color:#FFCD07}.gov-pill .v{color:#168821}.gov-pill .br{color:#1351B4}
+    .gov-sub{font-size:12.5px;color:#475569;font-weight:600}
+    .demo-tag{background:#EFF6FF;color:#1D4ED8;border:1.5px solid #93C5FD;border-radius:999px;padding:5px 13px;font-size:11.5px;font-weight:700}
+
+    .grid{display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr;gap:10px;align-items:stretch}
+    .arrow{display:grid;place-items:center;font-size:28px;color:#8B1E1A;font-weight:800}
+    .card{background:#fff;border:1.5px solid #CBD5E1;border-radius:16px;padding:16px 16px 14px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 6px 20px rgba(15,23,42,.07)}
+    .card.final{border:2.5px solid #16A34A;background:linear-gradient(180deg,#F0FDF4 0%,#FFFFFF 42%)}
+    .step-kicker{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:4px 10px;border-radius:999px;margin-bottom:8px;width:fit-content}
+    .k1{background:#EFF6FF;color:#1D4ED8}
+    .k2{background:#FEF3C7;color:#B45309}
+    .k3{background:#DCFCE7;color:#15803D}
+    .card h2{font-size:15px;font-weight:800;color:#0F172A;margin-bottom:4px}
+    .card p{font-size:12px;color:#475569;line-height:1.45;margin-bottom:10px}
+
+    .sheet{background:#FFFFFF;border:1.5px solid #94A3B8;border-radius:10px;padding:12px;margin:6px 0 10px;position:relative;box-shadow:0 4px 12px rgba(15,23,42,.08)}
+    .sheet-head{text-align:center;border-bottom:1.5px solid #8B1E1A;padding-bottom:6px;margin-bottom:8px;font-size:10px;font-weight:800;color:#8B1E1A}
+    .sheet-lines div{height:6px;background:#E2E8F0;border-radius:4px;margin-bottom:5px}
+    .sheet-lines div:nth-child(3){width:78%}
+    .sig-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+    .sig-box{border:1.5px dashed #CBD5E1;border-radius:8px;padding:7px 6px;text-align:center;min-height:66px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+    .sig-box.signed{border:1.5px solid #16A34A;background:#ECFDF5}
+    .sig-box .lbl{font-size:9px;font-weight:700;color:#64748B;text-transform:uppercase}
+    .sig-box.signed .lbl{color:#15803D}
+    .sig-box .nm{font-size:10px;font-weight:800;color:#0F172A;margin-top:2px}
+    .sig-box .stamp{font-size:8.5px;color:#15803D;font-weight:700;margin-top:2px}
+    .file-pill{background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;padding:7px 9px;font-family:Consolas,monospace;font-size:10.5px;color:#1E293B;font-weight:700;display:flex;align-items:center;gap:6px;word-break:break-all}
+    .file-pill.ok{background:#DCFCE7;border-color:#86EFAC;color:#14532D}
+
+    .bottom-tip{margin-top:16px;background:linear-gradient(135deg,#58100E,#8B1E1A);color:#fff;border-radius:14px;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .bottom-tip h3{font-size:14.5px;font-weight:800;margin-bottom:3px;color:#FEF08A}
+    .bottom-tip p{font-size:12.2px;opacity:.94;line-height:1.45}
+    .tip-badge{background:rgba(255,255,255,.15);border:1.5px solid rgba(255,255,255,.32);border-radius:12px;padding:10px 14px;text-align:center;flex:none}
+    .tip-badge b{display:block;font-size:18px;color:#FEF08A}
+    .tip-badge span{font-size:11px;opacity:.92}
+  </style>
+</head>
+<body>
+  <div class="gov-top">
+    <div class="gov-brand">
+      <div class="gov-pill"><span class="g">g</span><span class="o">o</span><span class="v">v</span><span class="br">.br</span></div>
+      <div>
+        <div style="font-weight:800;font-size:15px;color:#0F172A">Assinador Eletrônico Oficial (assinador.iti.br) — Como 2 Pessoas Assinam o Mesmo PDF</div>
+        <div class="gov-sub">Gratuito · Ilimitado · Conta Gov.br Prata ou Ouro · Verificável em validar.iti.gov.br</div>
+      </div>
+    </div>
+    <span class="demo-tag"><i class="bi bi-shield-check"></i> Ilustração Didática (Dados Fictícios)</span>
+  </div>
+
+  <div class="grid">
+    <!-- PASSO 1 -->
+    <div class="card">
+      <div>
+        <span class="step-kicker k1"><i class="bi bi-1-circle-fill"></i> 1ª Assinatura · Secretária</span>
+        <h2>Secretária assina o PDF Oficial</h2>
+        <p>Entra em <strong>assinador.iti.br</strong>, envia o PDF gerado pelo sistema, posiciona sua assinatura na direita e clica em <strong>Assinar → Baixar</strong>.</p>
+        <div class="sheet">
+          <div class="sheet-head">ATA Nº 291 · IGREJA BATISTA NO JARDIM PAULISTA</div>
+          <div class="sheet-lines"><div></div><div></div><div></div></div>
+          <div class="sig-row">
+            <div class="sig-box">
+              <span class="lbl">Pastor Presidente</span>
+              <span class="nm" style="color:#94A3B8">(aguardando...)</span>
+            </div>
+            <div class="sig-box signed">
+              <span class="lbl"><i class="bi bi-patch-check-fill"></i> Gov.br Assinado</span>
+              <span class="nm">Ana Paula Oliveira</span>
+              <span class="stamp">1ª Secretária · ICP/ITI</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="file-pill"><i class="bi bi-file-earmark-pdf-fill" style="color:#B91C1C"></i> ATA_291_1_ASSINADA_SECRETARIA.pdf</div>
+    </div>
+
+    <div class="arrow"><i class="bi bi-arrow-right-circle-fill"></i></div>
+
+    <!-- PASSO 2 -->
+    <div class="card">
+      <div>
+        <span class="step-kicker k2"><i class="bi bi-2-circle-fill"></i> 2ª Assinatura · Pastor Presidente</span>
+        <h2>Pastor assina ESSE MESMO arquivo</h2>
+        <p>O Pastor entra no Gov.br dele, escolhe o arquivo que <strong>já tem a assinatura da Secretária</strong>, posiciona a dele na esquerda e clica em <strong>Assinar → Baixar</strong>.</p>
+        <div class="sheet">
+          <div class="sheet-head">ATA Nº 291 · IGREJA BATISTA NO JARDIM PAULISTA</div>
+          <div class="sheet-lines"><div></div><div></div><div></div></div>
+          <div class="sig-row">
+            <div class="sig-box signed">
+              <span class="lbl"><i class="bi bi-patch-check-fill"></i> Gov.br Assinado</span>
+              <span class="nm">Pr. João Carlos Exemplo</span>
+              <span class="stamp">Pastor Presidente · ITI</span>
+            </div>
+            <div class="sig-box signed">
+              <span class="lbl"><i class="bi bi-patch-check-fill"></i> Gov.br Assinado</span>
+              <span class="nm">Ana Paula Oliveira</span>
+              <span class="stamp">1ª Secretária · ICP/ITI</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="file-pill"><i class="bi bi-download" style="color:#1D4ED8"></i> Downloads/ATA_291_assinado.pdf (2 carimbos!)</div>
+    </div>
+
+    <div class="arrow"><i class="bi bi-arrow-right-circle-fill"></i></div>
+
+    <!-- PASSO 3 -->
+    <div class="card final">
+      <div>
+        <span class="step-kicker k3"><i class="bi bi-lock-fill"></i> Arquivamento &amp; Backup Automático</span>
+        <h2>Sistema renomeia, trava e faz backup!</h2>
+        <p>No painel da IBJP, basta subir esse PDF final no <strong>Passo 2 (Subir PDF Final &amp; Travar Ata)</strong>. O sistema faz tudo sozinho em 1 clique:</p>
+        <ul style="font-size:11.8px;line-height:1.65;padding-left:18px;color:#14532D;margin-bottom:10px">
+          <li><strong>Renomeia</strong> automaticamente sem precisar digitar</li>
+          <li><strong>Salva</strong> em <code>Atas Oficiais IBJP/2026/02_Atas_Assinadas_GovBr</code></li>
+          <li><strong>Trava a Ata</strong> (bloqueia edições acidentais)</li>
+          <li><strong>Envia e-mail HTML</strong> com o PDF em anexo (Cópia 2!)</li>
+        </ul>
+      </div>
+      <div class="file-pill ok"><i class="bi bi-shield-fill-check" style="color:#15803D"></i> ATA_291_2026-12-20_2_FINAL_ASSINADA_GOVBR.pdf</div>
+    </div>
+  </div>
+
+  <div class="bottom-tip">
+    <div>
+      <h3><i class="bi bi-stars"></i> Jeito Mais Fácil de Todos (2 minutinhos no domingo, no mesmo notebook da Secretaria):</h3>
+      <p>1) Secretária assina no Gov.br e baixa · 2) Clica em <strong>Sair</strong> · 3) Pastor entra no Gov.br dele (só aprova o código no celular), ela seleciona o arquivo que acabou de baixar em <em>Downloads</em> e ele clica em <strong>Assinar → Baixar</strong> · 4) Ela sobe esse arquivo final no sistema. O Pastor não precisa mexer em pasta nenhuma!</p>
+    </div>
+    <div class="tip-badge">
+      <b>R$ 0/mês</b>
+      <span>100% Oficial Gov.br</span>
+    </div>
+  </div>
+</body>
+</html>
